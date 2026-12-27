@@ -2,168 +2,154 @@ window.KB = window.KB || {};
 
 KB.STORAGE_KEY = 'kb_giant_set_data';
 
-KB.defaultState = function () {
+KB.createDefaultStore = function () {
   return {
     version: 1,
     activeWorkoutId: 'full-body-chest-arms',
+    soundEnabled: true,
     customWorkouts: [],
+    customExercises: [],
+    exerciseMeta: {},
     workoutSettings: {},
-    history: []
+    history: [],
   };
 };
 
-KB.loadState = function () {
-  let state = KB.defaultState();
-  try {
-    const raw = localStorage.getItem(KB.STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        state = Object.assign(state, parsed);
-      }
-    }
-  } catch (e) {
-    console.warn('Could not read primary state:', e);
-  }
-
-  state.customWorkouts = Array.isArray(state.customWorkouts) ? state.customWorkouts : [];
-  state.history = Array.isArray(state.history) ? state.history : [];
-  state.workoutSettings = (state.workoutSettings && typeof state.workoutSettings === 'object') ? state.workoutSettings : {};
-
-  // Automatic legacy key migration
-  const migratedCount = KB.migrateLegacyKeys(state);
-  state._migratedNotice = migratedCount > 0 ? `Recovered ${migratedCount} saved item(s) from an older version.` : '';
-
-  // Ensure activeWorkoutId is valid
-  if (!KB.getAllWorkouts(state).some(w => w.id === state.activeWorkoutId)) {
-    state.activeWorkoutId = KB.STANDARD_WORKOUTS[0].id;
-  }
-
-  KB.saveState(state);
-  return state;
+KB.historyDedupKey = function (entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  if (entry.id != null) return `id:${entry.id}`;
+  if (entry.date && entry.workoutId) return `dw:${entry.date}|${entry.workoutId}`;
+  return null;
 };
 
-KB.migrateLegacyKeys = function (state) {
-  let recovered = 0;
-  try {
-    const legacyPrefixes = ['kb_', 'giant_set', 'kettlebell', 'kbg_', 'workout_'];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || key === KB.STORAGE_KEY) continue;
-      if (!legacyPrefixes.some(p => key.toLowerCase().includes(p))) continue;
-
-      const raw = localStorage.getItem(key);
-      if (!raw || (!raw.startsWith('{') && !raw.startsWith('['))) continue;
-
-      const data = JSON.parse(raw);
-      const customList = Array.isArray(data.customWorkouts) ? data.customWorkouts : [];
-      customList.forEach(cw => {
-        if (cw && cw.id && !state.customWorkouts.some(x => x.id === cw.id)) {
-          state.customWorkouts.push(cw);
-          recovered++;
-        }
-      });
-
-      const histList = Array.isArray(data.history) ? data.history : (Array.isArray(data) ? data : []);
-      histList.forEach(h => {
-        if (!h || !h.date) return;
-        const dup = state.history.some(x => (h.id && x.id === h.id) || (x.date === h.date && x.workoutId === h.workoutId));
-        if (!dup) {
-          state.history.push(h);
-          recovered++;
-        }
-      });
-    }
-  } catch (e) {
-    console.warn('Legacy migration skipped:', e);
-  }
-  return recovered;
-};
-
-KB.saveState = function (state) {
-  try {
-    const copy = Object.assign({}, state);
-    delete copy._migratedNotice;
-    localStorage.setItem(KB.STORAGE_KEY, JSON.stringify(copy));
-  } catch (e) {
-    console.error('Failed to save state:', e);
-  }
-};
-
-KB.getAllWorkouts = function (state) {
-  return [...KB.STANDARD_WORKOUTS, ...(state.customWorkouts || [])];
-};
-
-KB.getActiveWorkout = function (state) {
-  const all = KB.getAllWorkouts(state);
-  return all.find(w => w.id === state.activeWorkoutId) || all[0];
-};
-
-KB.getWorkoutSettings = function (state, workout) {
-  const saved = state.workoutSettings[workout.id] || {};
-  const targets = saved.targets || {};
-  workout.exercises.forEach(id => {
-    if (typeof targets[id] !== 'number') {
-      const ex = KB.getExercise(id);
-      targets[id] = ex ? ex.defaultReps : 10;
+KB.mergeCustomWorkouts = function (existing, incoming) {
+  const map = new Map();
+  (Array.isArray(existing) ? existing : []).forEach(w => {
+    if (w && w.id && w.name && Array.isArray(w.exercises) && w.exercises.length > 0) map.set(w.id, w);
+  });
+  let added = 0;
+  (Array.isArray(incoming) ? incoming : []).forEach(w => {
+    if (w && w.id && w.name && Array.isArray(w.exercises) && w.exercises.length > 0 && !map.has(w.id)) {
+      map.set(w.id, { ...w, isStandard: false });
+      added++;
     }
   });
-  return {
-    weightKg: typeof saved.weightKg === 'number' ? saved.weightKg : (workout.defaultWeightKg || 16),
-    restSec: typeof saved.restSec === 'number' ? saved.restSec : (workout.defaultRestSec || 90),
-    durationMin: typeof saved.durationMin === 'number' ? saved.durationMin : (workout.defaultDurationMin || 20),
-    targets
-  };
+  return { list: Array.from(map.values()), added };
 };
 
-KB.exportBackup = function (state) {
-  const copy = Object.assign({}, state);
-  delete copy._migratedNotice;
-  const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `kb-giant-set-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-};
-
-KB.importBackup = function (state, file, onDone) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      let addedWorkouts = 0;
-      let addedSessions = 0;
-
-      if (Array.isArray(data.customWorkouts)) {
-        data.customWorkouts.forEach(cw => {
-          if (cw && cw.id && !state.customWorkouts.some(x => x.id === cw.id)) {
-            state.customWorkouts.push(cw);
-            addedWorkouts++;
-          }
-        });
-      }
-      if (Array.isArray(data.history)) {
-        data.history.forEach(h => {
-          if (!h || !h.date) return;
-          const dup = state.history.some(x => (h.id && x.id === h.id) || (x.date === h.date && x.workoutId === h.workoutId));
-          if (!dup) {
-            state.history.push(h);
-            addedSessions++;
-          }
-        });
-      }
-      if (data.workoutSettings && typeof data.workoutSettings === 'object') {
-        state.workoutSettings = Object.assign({}, data.workoutSettings, state.workoutSettings);
-      }
-      KB.saveState(state);
-      onDone(null, `Imported ${addedWorkouts} workout(s) & ${addedSessions} session(s).`);
-    } catch (err) {
-      onDone(err);
+KB.mergeCustomExercises = function (existing, incoming) {
+  const map = new Map();
+  (Array.isArray(existing) ? existing : []).forEach(e => {
+    if (e && e.id && e.name) map.set(e.id, e);
+  });
+  let added = 0;
+  (Array.isArray(incoming) ? incoming : []).forEach(e => {
+    if (e && e.id && e.name && !map.has(e.id)) {
+      map.set(e.id, { ...e, isCustom: true });
+      added++;
     }
-  };
-  reader.readAsText(file);
+  });
+  return { list: Array.from(map.values()), added };
+};
+
+KB.mergeHistory = function (existing, incoming) {
+  const map = new Map();
+  (Array.isArray(existing) ? existing : []).forEach(h => {
+    const k = KB.historyDedupKey(h);
+    if (k) map.set(k, h);
+  });
+  let added = 0;
+  (Array.isArray(incoming) ? incoming : []).forEach(h => {
+    const k = KB.historyDedupKey(h);
+    if (k && !map.has(k)) {
+      map.set(k, h);
+      added++;
+    }
+  });
+  const sorted = Array.from(map.values()).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  return { list: sorted, added };
+};
+
+KB.loadAndMigrateStore = function () {
+  let store = KB.createDefaultStore();
+  let migratedWorkouts = 0;
+  let migratedHistory = 0;
+  let migratedAny = false;
+
+  try {
+    const rawMain = localStorage.getItem(KB.STORAGE_KEY);
+    if (rawMain) {
+      const parsed = JSON.parse(rawMain);
+      if (parsed && typeof parsed === 'object') {
+        store.version = 1;
+        if (parsed.activeWorkoutId) store.activeWorkoutId = parsed.activeWorkoutId;
+        if (typeof parsed.soundEnabled === 'boolean') store.soundEnabled = parsed.soundEnabled;
+        if (Array.isArray(parsed.customWorkouts)) store.customWorkouts = KB.mergeCustomWorkouts([], parsed.customWorkouts).list;
+        if (Array.isArray(parsed.customExercises)) store.customExercises = KB.mergeCustomExercises([], parsed.customExercises).list;
+        if (parsed.exerciseMeta && typeof parsed.exerciseMeta === 'object' && !Array.isArray(parsed.exerciseMeta)) {
+          store.exerciseMeta = { ...parsed.exerciseMeta };
+        }
+        if (parsed.workoutSettings && typeof parsed.workoutSettings === 'object' && !Array.isArray(parsed.workoutSettings)) {
+          store.workoutSettings = { ...parsed.workoutSettings };
+        }
+        if (Array.isArray(parsed.history)) store.history = KB.mergeHistory([], parsed.history).list;
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to parse permanent store:', e);
+  }
+
+  const legacyPrefixes = ['kb_', 'giant_set', 'kettlebell', 'kbg_', 'workout_'];
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k === KB.STORAGE_KEY) continue;
+      if (legacyPrefixes.some(p => k.toLowerCase().startsWith(p))) keys.push(k);
+    }
+    keys.forEach(k => {
+      try {
+        const val = JSON.parse(localStorage.getItem(k));
+        if (!val || typeof val !== 'object') return;
+        const lower = k.toLowerCase();
+        if (Array.isArray(val) && lower.includes('custom')) {
+          const res = KB.mergeCustomWorkouts(store.customWorkouts, val);
+          store.customWorkouts = res.list;
+          migratedWorkouts += res.added;
+          if (res.added > 0) migratedAny = true;
+        } else if (Array.isArray(val) && lower.includes('history')) {
+          const res = KB.mergeHistory(store.history, val);
+          store.history = res.list;
+          migratedHistory += res.added;
+          if (res.added > 0) migratedAny = true;
+        } else if (!Array.isArray(val) && (val.customWorkouts || val.history || val.historyData)) {
+          if (Array.isArray(val.customWorkouts)) {
+            const resW = KB.mergeCustomWorkouts(store.customWorkouts, val.customWorkouts);
+            store.customWorkouts = resW.list;
+            migratedWorkouts += resW.added;
+            if (resW.added > 0) migratedAny = true;
+          }
+          const incHist = Array.isArray(val.history) ? val.history : (Array.isArray(val.historyData) ? val.historyData : []);
+          if (incHist.length > 0) {
+            const resH = KB.mergeHistory(store.history, incHist);
+            store.history = resH.list;
+            migratedHistory += resH.added;
+            if (resH.added > 0) migratedAny = true;
+          }
+        }
+      } catch (err) {}
+    });
+  } catch (e) {}
+
+  KB.saveStore(store);
+  return { store, migratedAny, migratedWorkouts, migratedHistory };
+};
+
+KB.saveStore = function (obj) {
+  try {
+    obj.version = 1;
+    localStorage.setItem(KB.STORAGE_KEY, JSON.stringify(obj));
+  } catch (e) {
+    console.warn('localStorage save failed:', e);
+  }
 };
