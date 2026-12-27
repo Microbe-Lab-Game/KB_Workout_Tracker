@@ -200,7 +200,7 @@ window.addEventListener('error', (event) => {
       this.switchTab('history');
     },
 
-    switchTab(tabName) {
+    switchTab(tabName, fromPopState = false) {
       ['workout', 'builder', 'history'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
       });
@@ -213,9 +213,16 @@ window.addEventListener('error', (event) => {
       document.getElementById('stickyRoundActionBar').classList.toggle('hidden', !(tabName === 'workout' && this.viewMode === 'round'));
       if (tabName === 'builder') KB.UI.renderWorkoutLibrary(this);
       if (tabName === 'history') KB.UI.renderHistory(this);
+
+      if (!fromPopState) {
+        const stateObj = { tab: tabName, subTab: 'library' };
+        if (history.state?.tab !== tabName) {
+          history.pushState(stateObj, '');
+        }
+      }
     },
 
-    switchBuilderSubTab(mode) {
+    switchBuilderSubTab(mode, fromPopState = false) {
       const isLib = mode === 'library';
       document.getElementById('builderLibraryView').classList.toggle('hidden', !isLib);
       document.getElementById('builderCreateView').classList.toggle('hidden', isLib);
@@ -227,6 +234,10 @@ window.addEventListener('error', (event) => {
         : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
       if (isLib) KB.UI.renderWorkoutLibrary(this);
       else { KB.UI.renderBuilderSelected(this); KB.UI.renderExercisePool(this); }
+
+      if (!fromPopState && mode === 'create') {
+        history.pushState({ tab: 'builder', subTab: 'create' }, '');
+      }
     },
   };
 
@@ -455,6 +466,21 @@ window.addEventListener('error', (event) => {
     KB.UI.renderWorkoutLibrary(app);
     KB.UI.renderHistory(app);
     KB.UI.updateStorageSummary(app.appData);
+
+    // Seed initial history entry so Android back-swipe stays inside the app
+    history.replaceState({ tab: 'workout', subTab: 'library' }, '');
+
+    window.addEventListener('popstate', (event) => {
+      const st = event.state;
+      if (!st || !st.tab) {
+        app.switchTab('workout', true);
+        return;
+      }
+      app.switchTab(st.tab, true);
+      if (st.tab === 'builder') {
+        app.switchBuilderSubTab(st.subTab || 'library', true);
+      }
+    });
 
     if (initLoad.migratedAny) {
       const banner = document.getElementById('migrationBanner');
