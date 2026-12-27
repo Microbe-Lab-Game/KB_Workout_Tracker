@@ -5,6 +5,7 @@ KB.STORAGE_KEY = 'kb_giant_set_data';
 KB.createDefaultStore = function () {
   return {
     version: 1,
+    migrationComplete: false,
     activeWorkoutId: 'full-body-chest-arms',
     soundEnabled: true,
     customWorkouts: [],
@@ -75,13 +76,16 @@ KB.loadAndMigrateStore = function () {
   let migratedWorkouts = 0;
   let migratedHistory = 0;
   let migratedAny = false;
+  let hasExistingPrimary = false;
 
   try {
     const rawMain = localStorage.getItem(KB.STORAGE_KEY);
     if (rawMain) {
       const parsed = JSON.parse(rawMain);
       if (parsed && typeof parsed === 'object') {
+        hasExistingPrimary = true;
         store.version = 1;
+        store.migrationComplete = Boolean(parsed.migrationComplete);
         if (parsed.activeWorkoutId) store.activeWorkoutId = parsed.activeWorkoutId;
         if (typeof parsed.soundEnabled === 'boolean') store.soundEnabled = parsed.soundEnabled;
         if (Array.isArray(parsed.customWorkouts)) store.customWorkouts = KB.mergeCustomWorkouts([], parsed.customWorkouts).list;
@@ -99,48 +103,52 @@ KB.loadAndMigrateStore = function () {
     console.warn('Failed to parse permanent store:', e);
   }
 
-  const legacyPrefixes = ['kb_', 'giant_set', 'kettlebell', 'kbg_', 'workout_'];
-  try {
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || k === KB.STORAGE_KEY) continue;
-      if (legacyPrefixes.some(p => k.toLowerCase().startsWith(p))) keys.push(k);
-    }
-    keys.forEach(k => {
-      try {
-        const val = JSON.parse(localStorage.getItem(k));
-        if (!val || typeof val !== 'object') return;
-        const lower = k.toLowerCase();
-        if (Array.isArray(val) && lower.includes('custom')) {
-          const res = KB.mergeCustomWorkouts(store.customWorkouts, val);
-          store.customWorkouts = res.list;
-          migratedWorkouts += res.added;
-          if (res.added > 0) migratedAny = true;
-        } else if (Array.isArray(val) && lower.includes('history')) {
-          const res = KB.mergeHistory(store.history, val);
-          store.history = res.list;
-          migratedHistory += res.added;
-          if (res.added > 0) migratedAny = true;
-        } else if (!Array.isArray(val) && (val.customWorkouts || val.history || val.historyData)) {
-          if (Array.isArray(val.customWorkouts)) {
-            const resW = KB.mergeCustomWorkouts(store.customWorkouts, val.customWorkouts);
-            store.customWorkouts = resW.list;
-            migratedWorkouts += resW.added;
-            if (resW.added > 0) migratedAny = true;
+  // Only scan legacy keys ONCE ever. Once migrationComplete is true, deletes stay permanent.
+  if (!store.migrationComplete && !hasExistingPrimary) {
+    const legacyPrefixes = ['kb_', 'giant_set', 'kettlebell', 'kbg_', 'workout_'];
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k === KB.STORAGE_KEY) continue;
+        if (legacyPrefixes.some(p => k.toLowerCase().startsWith(p))) keys.push(k);
+      }
+      keys.forEach(k => {
+        try {
+          const val = JSON.parse(localStorage.getItem(k));
+          if (!val || typeof val !== 'object') return;
+          const lower = k.toLowerCase();
+          if (Array.isArray(val) && lower.includes('custom')) {
+            const res = KB.mergeCustomWorkouts(store.customWorkouts, val);
+            store.customWorkouts = res.list;
+            migratedWorkouts += res.added;
+            if (res.added > 0) migratedAny = true;
+          } else if (Array.isArray(val) && lower.includes('history')) {
+            const res = KB.mergeHistory(store.history, val);
+            store.history = res.list;
+            migratedHistory += res.added;
+            if (res.added > 0) migratedAny = true;
+          } else if (!Array.isArray(val) && (val.customWorkouts || val.history || val.historyData)) {
+            if (Array.isArray(val.customWorkouts)) {
+              const resW = KB.mergeCustomWorkouts(store.customWorkouts, val.customWorkouts);
+              store.customWorkouts = resW.list;
+              migratedWorkouts += resW.added;
+              if (resW.added > 0) migratedAny = true;
+            }
+            const incHist = Array.isArray(val.history) ? val.history : (Array.isArray(val.historyData) ? val.historyData : []);
+            if (incHist.length > 0) {
+              const resH = KB.mergeHistory(store.history, incHist);
+              store.history = resH.list;
+              migratedHistory += resH.added;
+              if (resH.added > 0) migratedAny = true;
+            }
           }
-          const incHist = Array.isArray(val.history) ? val.history : (Array.isArray(val.historyData) ? val.historyData : []);
-          if (incHist.length > 0) {
-            const resH = KB.mergeHistory(store.history, incHist);
-            store.history = resH.list;
-            migratedHistory += resH.added;
-            if (resH.added > 0) migratedAny = true;
-          }
-        }
-      } catch (err) {}
-    });
-  } catch (e) {}
+        } catch (err) {}
+      });
+    } catch (e) {}
+  }
 
+  store.migrationComplete = true;
   KB.saveStore(store);
   return { store, migratedAny, migratedWorkouts, migratedHistory };
 };
