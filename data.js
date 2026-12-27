@@ -82,7 +82,7 @@ KB.STANDARD_WORKOUTS = [
     defaultWeightKg: 16,
     defaultRestSec: 75,
     defaultDurationMin: 20,
-    exercises: ['kb-press-up', 'renegade-row', 'floor-press', 'gorilla-row', 'bent-row', 'halo', 'strict-overhead-press'.replace('strict-', ''), 'tricep-ext']
+    exercises: ['kb-press-up', 'renegade-row', 'floor-press', 'gorilla-row', 'bent-row', 'halo', 'overhead-press', 'tricep-ext']
   },
   {
     id: 'athletic-conditioning',
