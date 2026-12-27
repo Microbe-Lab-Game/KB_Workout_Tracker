@@ -52,6 +52,13 @@
       to { opacity: 1; transform: translate(-50%, 0); }
     }
     .toast-anim { animation: slideUp 0.22s ease-out forwards; }
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+    }
+    .btn-ready-pulse {
+      animation: readyPulse 1.6s infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#0b1120] text-slate-100 pb-28">
@@ -69,7 +76,7 @@
         </div>
         <div>
           <h1 class="text-base font-extrabold tracking-tight leading-none text-white">Kettlebell Workout Tracker</h1>
-          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Single-Bell Strength &amp; Builder</p>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Single-Bell Strength Builder</p>
         </div>
       </div>
 
@@ -222,6 +229,15 @@
 
       <!-- Exercise Cards List -->
       <div id="exerciseList" class="space-y-2.5"></div>
+
+      <!-- Unmistakable Complete Round & Start Rest CTA -->
+      <div class="pt-1">
+        <button id="completeRoundBottomBtn" type="button"
+          class="w-full py-4 px-4 rounded-2xl font-black text-sm sm:text-base bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-emerald-300/60 transition active:scale-[0.98] shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="completeRoundBottomText">Complete Round 1 &amp; Start Rest (90s)</span>
+        </button>
+      </div>
 
       <!-- Notes & Finish Button -->
       <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-3">
@@ -598,6 +614,7 @@
     let checkedExercises = {};
     let currentWeight = 16;
     let currentReps = {};
+    let currentTargets = {}; // Read-only target reps drawn from plan or previous session
 
     // Builder State
     let editingWorkoutId = null;
@@ -713,12 +730,18 @@
       // Check how many exercises hit max rep target in last session
       let maxedCount = 0;
       let totalAvgReps = 0;
+      let totalAvgTargets = 0;
+      let metTargetCount = 0;
       workout.exercises.forEach(item => {
         const rep = last.reps && last.reps[item.id] != null ? last.reps[item.id] : item.min;
+        const tgt = last.targets && last.targets[item.id] != null ? last.targets[item.id] : item.max;
         if (rep >= item.max) maxedCount++;
+        if (rep >= tgt) metTargetCount++;
         totalAvgReps += rep;
+        totalAvgTargets += tgt;
       });
       const avgReps = (totalAvgReps / Math.max(1, workout.exercises.length)).toFixed(1);
+      const avgTargets = (totalAvgTargets / Math.max(1, workout.exercises.length)).toFixed(1);
       const allMaxed = maxedCount >= workout.exercises.length;
       meta.textContent = `Last: ${lastWeight}kg • ${lastRounds} rds`;
 
@@ -749,7 +772,7 @@
         badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
         iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5';
         title.textContent = `Climb Your Reps (${lastWeight} kg)`;
-        hint.textContent = `Last time you averaged ${avgReps} reps (${maxedCount}/${workout.exercises.length} maxed). Aim to add +1 rep on 1–2 exercises today.`;
+        hint.textContent = `Last time you hit ${avgReps} actual vs ${avgTargets} target (${metTargetCount}/${workout.exercises.length} met target). Aim to add +1 rep on 1–2 exercises today.`;
       }
     }
 
@@ -765,9 +788,12 @@
       const saved = perWorkoutState[w.id] || {};
       currentWeight = saved.weight != null ? Number(saved.weight) : 16;
       currentReps = {};
+      currentTargets = {};
       checkedExercises = {};
       w.exercises.forEach(item => {
-        currentReps[item.id] = saved.reps && saved.reps[item.id] != null ? saved.reps[item.id] : item.min;
+        const lastRep = saved.reps && saved.reps[item.id] != null ? saved.reps[item.id] : item.min;
+        currentTargets[item.id] = Math.min(item.max, Math.max(item.min, lastRep));
+        currentReps[item.id] = lastRep;
         checkedExercises[item.id] = false;
       });
 
@@ -837,11 +863,33 @@
 
     function renderSessionTimer() {
       const w = getActiveWorkout();
+      const restDur = w.defaultRest || 90;
       document.getElementById('sessionTimerDisplay').textContent = formatTime(sessionTimeLeft);
       const pct = ((sessionDurationSec - sessionTimeLeft) / Math.max(1, sessionDurationSec)) * 100;
       document.getElementById('sessionProgressBar').style.width = `${Math.min(100, Math.max(0, pct))}%`;
       document.getElementById('roundCountLabel').textContent = roundsCompleted;
-      document.getElementById('restBtnDurationLabel').textContent = `${w.defaultRest || 90}s`;
+      document.getElementById('restBtnDurationLabel').textContent = `${restDur}s`;
+      const bottomText = document.getElementById('completeRoundBottomText');
+      if (bottomText) {
+        bottomText.textContent = `Complete Round ${roundsCompleted + 1} & Start Rest (${restDur}s)`;
+      }
+    }
+
+    function completeCurrentRound() {
+      const w = getActiveWorkout();
+      const restDur = w.defaultRest || 90;
+      roundsCompleted++;
+      renderSessionTimer();
+      // Reset checkboxes for the next round while keeping actual rep values populated
+      Object.keys(checkedExercises).forEach(k => checkedExercises[k] = false);
+      renderExerciseList();
+      startRestTimer(restDur);
+      const restBar = document.getElementById('restBar');
+      if (restBar) {
+        restBar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      playBeep('short');
+      showToast(`Round ${roundsCompleted} complete! Resting ${restDur}s...`);
     }
 
     function renderExerciseList() {
@@ -855,6 +903,12 @@
         if (!meta) return;
         const isDone = !!checkedExercises[item.id];
         if (isDone) doneCount++;
+
+        const targetVal = currentTargets[item.id] != null ? currentTargets[item.id] : item.min;
+        const actualVal = currentReps[item.id] != null ? currentReps[item.id] : targetVal;
+        let actualColorClass = 'text-emerald-400'; // meeting target
+        if (actualVal < targetVal) actualColorClass = 'text-amber-400';
+        else if (actualVal > targetVal) actualColorClass = 'text-cyan-400';
 
         const card = document.createElement('div');
         card.className = `rounded-2xl border transition-all ${
@@ -875,18 +929,21 @@
               </p>
               <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25">
-                  ${item.min}–${item.max} ${meta.unit}
+                  Target: ${targetVal} (${item.min}–${item.max} ${meta.unit})
                 </span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${meta.muscle}</span>
               </div>
-              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-semibold text-slate-400 mr-1">Target:</span>
-                  <button type="button" data-dec="${item.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">−</button>
-                  <span class="w-8 text-center text-sm font-extrabold tabular-nums text-white">${currentReps[item.id]}</span>
-                  <button type="button" data-inc="${item.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">+</button>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800 gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mr-0.5">Actual:</span>
+                    <button type="button" data-dec="${item.id}" aria-label="Decrease actual reps" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">−</button>
+                    <span class="w-8 text-center text-base font-black tabular-nums ${actualColorClass}">${actualVal}</span>
+                    <button type="button" data-inc="${item.id}" aria-label="Increase actual reps" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">+</button>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mt-1">Log what you actually hit</p>
                 </div>
-                <button type="button" data-cue="${item.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1">
+                <button type="button" data-cue="${item.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1 shrink-0">
                   Cue
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform cue-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
@@ -906,6 +963,15 @@
 
       document.getElementById('checkedCount').textContent = doneCount;
       document.getElementById('totalExCount').textContent = w.exercises.length;
+
+      // Pulse the bottom CTA when every exercise in the round is checked off
+      const allDone = w.exercises.length > 0 && doneCount === w.exercises.length;
+      const bottomBtn = document.getElementById('completeRoundBottomBtn');
+      if (bottomBtn) {
+        bottomBtn.classList.toggle('btn-ready-pulse', allDone);
+        bottomBtn.classList.toggle('ring-2', allDone);
+        bottomBtn.classList.toggle('ring-emerald-300', allDone);
+      }
 
       list.querySelectorAll('[data-check]').forEach(b => b.onclick = () => {
         checkedExercises[b.dataset.check] = !checkedExercises[b.dataset.check];
@@ -1428,15 +1494,8 @@
       // Timers
       document.getElementById('timerStartPauseBtn').onclick = toggleSessionTimer;
       document.getElementById('timerResetBtn').onclick = () => loadActiveWorkoutIntoSession(true);
-      document.getElementById('logRoundBtn').onclick = () => {
-        roundsCompleted++;
-        renderSessionTimer();
-        Object.keys(checkedExercises).forEach(k => checkedExercises[k] = false);
-        renderExerciseList();
-        startRestTimer(getActiveWorkout().defaultRest || 90);
-        playBeep('short');
-        showToast(`Round ${roundsCompleted} logged!`);
-      };
+      document.getElementById('logRoundBtn').onclick = completeCurrentRound;
+      document.getElementById('completeRoundBottomBtn').onclick = completeCurrentRound;
       document.getElementById('openRestBtn').onclick = () => startRestTimer(getActiveWorkout().defaultRest || 90);
       document.getElementById('restAdd15Btn').onclick = () => { restTimeLeft += 15; restTotalDuration += 15; renderRestTimer(); };
       document.getElementById('restSkipBtn').onclick = () => stopRestTimer();
@@ -1458,6 +1517,7 @@
           rounds: roundsCompleted,
           elapsedSec: sessionDurationSec - sessionTimeLeft,
           reps: { ...currentReps },
+          targets: { ...currentTargets },
           note: document.getElementById('sessionNotes').value.trim(),
         };
         historyData.unshift(entry);
