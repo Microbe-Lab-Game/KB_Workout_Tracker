@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KB Giant Set</title>
+  <title>Kettlebell Superset Trainer</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="KB Giant Set" />
+  <meta name="apple-mobile-web-app-title" content="KB Superset" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -32,11 +32,11 @@
 
   <!-- Top Header (auto-hidden during Active Round) -->
   <header id="appHeader" class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
-    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
-      <h1 class="text-lg font-extrabold tracking-tight text-amber-400">KB Giant Set</h1>
-      <nav class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-amber-400 truncate">Kettlebell Superset Trainer</h1>
+      <nav class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
         <button data-tab="workout" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Workout</button>
-        <button data-tab="workouts" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Plans</button>
+        <button data-tab="workouts" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Workouts</button>
         <button data-tab="progress" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Progress</button>
       </nav>
     </div>
@@ -67,13 +67,13 @@
   <script src="main.js"></script>
 
   <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('Service worker registration failed:', err);
-       });
-     });
-  }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
