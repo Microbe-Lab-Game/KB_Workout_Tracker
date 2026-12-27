@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>KB Giant Set — Kettlebell Workout Tracker & Builder</title>
+  <title>KB Giant Set — Kettlebell Workout Tracker &amp; Builder</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
@@ -63,44 +63,30 @@
     }
     .btn-ready-pulse { animation: readyPulse 1.6s infinite; }
 
-    /* Focus Mode Smooth Pan & Zoom Transitions */
-    .exercise-card {
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.32s ease,
-                  border-color 0.28s ease,
-                  box-shadow 0.35s ease,
-                  background-color 0.28s ease;
-      transform-origin: center center;
+    /* True Full-Screen Focus Mode Overlay */
+    #focusOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(9, 13, 22, 0.97);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
-    .exercise-card.focus-active {
-      transform: scale(1.035);
+    #focusOverlay.open {
       opacity: 1;
-      z-index: 10;
-      position: relative;
-      border-color: rgba(245, 158, 11, 0.85) !important;
-      background-color: #151f33 !important;
-      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(245, 158, 11, 0.35);
+      transform: scale(1);
+      pointer-events: auto;
     }
-    .exercise-card.focus-dimmed {
-      opacity: 0.35;
-      transform: scale(0.975);
+    @keyframes focusCardSwap {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .exercise-card.focus-active .ex-title {
-      font-size: 1.05rem;
-      line-height: 1.35rem;
-    }
-    .exercise-card.focus-active .ex-rep-btn {
-      width: 2.65rem;
-      height: 2.65rem;
-      font-size: 1.15rem;
-    }
-    .exercise-card.focus-active .ex-rep-val {
-      font-size: 1.35rem;
-      width: 2.5rem;
-    }
-    .exercise-card.focus-active .ex-check-btn {
-      width: 2.25rem;
-      height: 2.25rem;
+    .focus-swap {
+      animation: focusCardSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
@@ -111,7 +97,7 @@
     <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
-          <!-- Kettlebell Icon -->
+          <!-- Kettlebell SVG -->
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M8.5 8a3.5 3.5 0 1 1 7 0"/>
             <path d="M6.5 9.5a6.5 6.5 0 1 0 11 0 3 3 0 0 0-2.5-1.5H9a3 3 0 0 0-2.5 1.5z"/>
@@ -141,10 +127,10 @@
 
   <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- ==================== TAB 1: WORKOUT SESSION ==================== -->
+    <!-- ==================== TAB 1: WORKOUT ==================== -->
     <section id="tab-workout" class="space-y-4">
 
-      <!-- Active Workout Selector -->
+      <!-- Active Workout Dropdown -->
       <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
         <div class="flex items-center justify-between mb-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Workout</span>
@@ -161,14 +147,14 @@
       <!-- Progression Wizard Banner -->
       <div id="wizardCard" class="rounded-2xl p-4 border transition-all bg-amber-500/10 border-amber-500/40">
         <div class="flex items-start gap-3">
-          <div id="wizardIconBox" class="w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
             </svg>
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2">
-              <span id="wizardBadge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                 Progression Wizard
               </span>
               <span id="wizardMeta" class="text-[11px] font-semibold text-slate-400"></span>
@@ -179,7 +165,7 @@
         </div>
       </div>
 
-      <!-- Countdown Timer Card -->
+      <!-- Session Timer Card -->
       <div id="sessionTimerCard" class="bg-[#111827] rounded-2xl p-4 border border-slate-800 shadow-lg">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2">
@@ -188,15 +174,13 @@
               Overtime
             </span>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              Rounds: <span id="roundCountLabel" class="tabular-nums">0</span>
-            </span>
-          </div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Rounds: <span id="roundCountLabel" class="tabular-nums">0</span>
+          </span>
         </div>
 
-        <!-- Editable Target Workout Length (Preset Pills + +/- 1 min) -->
-        <div id="durationControls" class="mb-3 pt-2 pb-2.5 px-2.5 rounded-xl bg-slate-900/70 border border-slate-800/80">
+        <!-- Editable Target Workout Length -->
+        <div class="mb-3 pt-2 pb-2.5 px-2.5 rounded-xl bg-slate-900/70 border border-slate-800/80">
           <div class="flex items-center justify-between mb-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Target Length</span>
             <div class="flex items-center gap-1.5">
@@ -236,23 +220,24 @@
           </button>
         </div>
 
-        <!-- Log Round & Rest Trigger -->
-        <div class="grid grid-cols-2 gap-2 mt-2.5">
-          <button id="logRoundBtn" type="button"
-            class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 transition active:scale-[0.98] flex items-center justify-center gap-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Log Round + Rest
-          </button>
+        <!-- Rest Duration Pills + Quick Triggers -->
+        <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Rest:</span>
+            <button type="button" data-rest-preset="60" class="rest-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">60s</button>
+            <button type="button" data-rest-preset="90" class="rest-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">90s</button>
+            <button type="button" data-rest-preset="120" class="rest-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">120s</button>
+          </div>
           <button id="openRestBtn" type="button"
-            class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-[0.98]">
-            Rest (<span id="restBtnDurationLabel">90s</span>)
+            class="px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-[0.98]">
+            Start Rest (<span id="restBtnDurationLabel">90s</span>)
           </button>
         </div>
       </div>
 
       <!-- Inline Rest Timer Bar -->
       <div id="restBar" class="hidden bg-amber-500/15 border border-amber-500/50 rounded-2xl p-4 shadow-lg">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-3">
             <div class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></div>
             <div>
@@ -260,9 +245,9 @@
               <p id="restTimerDisplay" class="text-3xl font-black tabular-nums font-mono text-white leading-tight">01:30</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="restAdd15Btn" type="button" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">+15s</button>
-            <button id="restSkipBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Skip Rest</button>
+          <div class="flex items-center gap-1.5">
+            <button id="restResetBtn" type="button" class="px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Reset</button>
+            <button id="restSkipBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Skip</button>
           </div>
         </div>
         <div class="w-full h-2 bg-slate-900/60 rounded-full mt-3 overflow-hidden">
@@ -270,7 +255,7 @@
         </div>
       </div>
 
-      <!-- Global Kettlebell Weight Selector -->
+      <!-- Kettlebell Weight Selector (8kg - 40kg) -->
       <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
         <div class="flex items-center justify-between mb-2.5">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kettlebell Weight</span>
@@ -294,9 +279,9 @@
       </div>
 
       <!-- Exercise Cards List -->
-      <div id="exerciseList" class="space-y-3 px-0.5"></div>
+      <div id="exerciseList" class="space-y-3"></div>
 
-      <!-- Unmistakable Complete Round & Start Rest CTA -->
+      <!-- Prominent Complete Round & Start Rest Button -->
       <div class="pt-1">
         <button id="completeRoundBottomBtn" type="button"
           class="w-full py-4 px-4 rounded-2xl font-black text-sm sm:text-base bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-emerald-300/60 transition active:scale-[0.98] shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2">
@@ -305,7 +290,7 @@
         </button>
       </div>
 
-      <!-- Notes & Finish Button -->
+      <!-- Notes & Finish & Save -->
       <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-3">
         <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400" for="sessionNotes">
           Session Notes (optional)
@@ -321,8 +306,6 @@
 
     <!-- ==================== TAB 2: WORKOUTS & BUILDER ==================== -->
     <section id="tab-builder" class="hidden space-y-4">
-
-      <!-- Mode Switcher -->
       <div class="grid grid-cols-2 gap-1.5 bg-[#111827] p-1 rounded-2xl border border-slate-800">
         <button id="subTabLibraryBtn" type="button" class="py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition">
           My Workouts
@@ -332,7 +315,7 @@
         </button>
       </div>
 
-      <!-- Sub-view A: Library -->
+      <!-- Library -->
       <div id="builderLibraryView" class="space-y-4">
         <div>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-2">Custom Workouts</h3>
@@ -344,7 +327,7 @@
         </div>
       </div>
 
-      <!-- Sub-view B: Custom Workout Builder -->
+      <!-- Builder Form -->
       <div id="builderCreateView" class="hidden space-y-4">
         <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-3">
           <div class="flex items-center justify-between">
@@ -359,10 +342,12 @@
             <div>
               <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Duration (min)</label>
               <select id="builderDurationSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white">
+                <option value="10">10 min</option>
                 <option value="15">15 min</option>
                 <option value="20" selected>20 min</option>
                 <option value="25">25 min</option>
                 <option value="30">30 min</option>
+                <option value="40">40 min</option>
               </select>
             </div>
             <div>
@@ -376,7 +361,7 @@
           </div>
         </div>
 
-        <!-- Selected Exercises in Builder -->
+        <!-- Selected Exercises -->
         <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
@@ -393,7 +378,7 @@
             </button>
           </div>
           <p class="text-[11px] text-slate-500 leading-snug">
-            Groups moves by posture (<span class="text-sky-300 font-semibold">Floor</span>, <span class="text-violet-300 font-semibold">Hinge</span>, <span class="text-emerald-300 font-semibold">Standing</span>, <span class="text-amber-300 font-semibold">Overhead</span>) so transitions stay smooth.
+            Groups moves by posture (<span class="text-sky-300 font-semibold">Floor</span> → <span class="text-violet-300 font-semibold">Hinge</span> → <span class="text-emerald-300 font-semibold">Standing</span> → <span class="text-amber-300 font-semibold">Overhead</span>).
           </p>
           <div id="builderSelectedList" class="space-y-2"></div>
           <button id="saveCustomWorkoutBtn" type="button"
@@ -411,7 +396,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 3: PROGRESS & HISTORY ==================== -->
+    <!-- ==================== TAB 3: PROGRESS ==================== -->
     <section id="tab-history" class="hidden space-y-4">
       <div class="bg-[#111827] rounded-2xl p-3 border border-slate-800 flex items-center justify-between gap-2">
         <span class="text-xs font-bold uppercase tracking-wider text-slate-400 pl-1">Filter:</span>
@@ -481,14 +466,102 @@
 
   </main>
 
-  <!-- Floating Focus / Overview Pill Toggle (visible when session active or toggled) -->
+  <!-- Floating Focus / Overview Pill Toggle -->
   <button id="focusModePill" type="button"
     class="hidden fixed bottom-20 right-4 z-40 px-4 py-2.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-amber-500/60 text-amber-300 text-xs font-extrabold shadow-2xl shadow-black/60 flex items-center gap-1.5 active:scale-95 transition">
     <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
       <circle cx="12" cy="12" r="3"/><path d="M3 12h3m12 0h3M12 3v3m0 12v3"/>
     </svg>
-    <span id="focusPillText">Overview</span>
+    <span>Focus</span>
   </button>
+
+  <!-- Full-Screen Focus Mode Overlay -->
+  <div id="focusOverlay" class="flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
+    <!-- Top Compact Bar -->
+    <div class="w-full max-w-lg mx-auto flex items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+      <div class="flex items-center gap-2.5">
+        <span id="focusMiniTimer" class="text-xl font-black font-mono tabular-nums text-white">20:00</span>
+        <span id="focusRoundBadge" class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          Round 1
+        </span>
+      </div>
+      <button id="focusOverviewBtn" type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-95 transition">
+        Overview
+      </button>
+    </div>
+
+    <!-- Center Large Active Exercise Card -->
+    <div id="focusCardBody" class="w-full max-w-lg mx-auto my-auto py-5 space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="focusProgressBadge" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">
+          Exercise 1 of 8
+        </span>
+        <span id="focusPostureBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg border bg-sky-500/15 text-sky-300 border-sky-500/30">
+          Floor
+        </span>
+      </div>
+
+      <div>
+        <h2 id="focusExTitle" class="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+          Single-Arm Floor Press
+        </h2>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span id="focusTargetBadge" class="text-sm font-extrabold px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/35">
+            Target: 6 (6–8 / side)
+          </span>
+          <span id="focusMuscleBadge" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 border border-slate-700">
+            Chest
+          </span>
+        </div>
+      </div>
+
+      <!-- Oversized 64x64 Actual Rep Stepper -->
+      <div class="bg-[#111827] border border-slate-800 rounded-3xl p-5 space-y-2.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center">
+          Actual Reps Completed — Log what you actually hit
+        </p>
+        <div class="flex items-center justify-center gap-6">
+          <button id="focusRepDecBtn" type="button" aria-label="Decrease actual reps"
+            class="w-16 h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-3xl font-black border border-slate-700 transition flex items-center justify-center">
+            −
+          </button>
+          <span id="focusRepVal" class="text-6xl font-black tabular-nums text-emerald-400 w-24 text-center">
+            6
+          </span>
+          <button id="focusRepIncBtn" type="button" aria-label="Increase actual reps"
+            class="w-16 h-16 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-3xl font-black border border-slate-700 transition flex items-center justify-center">
+            +
+          </button>
+        </div>
+        <p id="focusRepStatusHint" class="text-xs font-semibold text-center text-slate-400">
+          On target — tap below when finished
+        </p>
+      </div>
+
+      <!-- Collapsible Form Cue -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
+        <button id="focusCueToggleBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Form Cue</span>
+          <svg id="focusCueArrow" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div id="focusCueContent" class="cue-content">
+          <div class="cue-inner">
+            <p id="focusFormCue" class="px-4 pb-3.5 text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Action Area -->
+    <div class="w-full max-w-lg mx-auto pt-3 border-t border-slate-800/80 space-y-2">
+      <button id="focusCompleteBtn" type="button"
+        class="w-full py-5 px-4 rounded-2xl font-black text-base sm:text-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-2 border-emerald-300/60 transition active:scale-[0.98] shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="focusCompleteBtnText">Complete Exercise</span>
+      </button>
+    </div>
+  </div>
 
   <!-- Fixed Bottom Navigation -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800">
@@ -524,799 +597,846 @@
   <div id="toast" class="hidden fixed bottom-20 left-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-bold shadow-2xl whitespace-nowrap toast-anim"></div>
 
   <script>
-    // =========================================================================
-    // 1. POSTURE METADATA & 30-EXERCISE SINGLE-KETTLEBELL POOL
-    // =========================================================================
-    const POSTURE_META = {
-      floor:    { label: 'Floor',    rank: 0, cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-      hinge:    { label: 'Hinge',    rank: 1, cls: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-      standing: { label: 'Standing', rank: 2, cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-      overhead: { label: 'Overhead', rank: 3, cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-    };
+    (() => {
+      'use strict';
 
-    const EXERCISE_POOL = [
-      // Chest & Shoulders (8)
-      { id: 'sa_floor_press',    name: 'Single-Arm Floor Press',          muscle: 'Chest',     posture: 'floor',    unit: '/ side', min: 6, max: 8,  cue: 'Keep your free arm out for balance; brace abs so ribs stay down. Pause triceps on the floor before driving up.' },
-      { id: 'offset_pushup',     name: 'Offset / Staggered Push-Up',      muscle: 'Chest',     posture: 'floor',    unit: '/ side', min: 6, max: 8,  cue: 'One hand flat on the floor, one hand on the bell. Get a deep chest stretch and switch sides halfway.' },
-      { id: 'crush_floor_press', name: 'Crush-Grip Floor Press',          muscle: 'Chest',     posture: 'floor',    unit: 'total',  min: 8, max: 12, cue: 'Hold the bell by the sides of the sphere, squeeze inward hard, and press straight over your chest.' },
-      { id: 'sa_ohp',            name: 'Single-Arm Overhead Press',       muscle: 'Shoulders', posture: 'overhead', unit: '/ side', min: 5, max: 6,  cue: 'Glutes tight, ribs down, fist stacked over elbow. Press biceps beside your ear with zero torso lean.' },
-      { id: 'push_press',        name: 'Push Press',                      muscle: 'Shoulders', posture: 'overhead', unit: '/ side', min: 6, max: 8,  cue: 'Shallow dip of the knees, explosive drive upward, and lock out overhead. Control the lowering phase.' },
-      { id: 'bottoms_up_press',  name: 'Bottoms-Up Press',                muscle: 'Shoulders', posture: 'overhead', unit: '/ side', min: 4, max: 6,  cue: 'Grip the handle tightly with the bell balanced upside down. Forces brutal grip and shoulder stability.' },
-      { id: 'half_kneel_press',  name: 'Half-Kneeling Press',             muscle: 'Shoulders', posture: 'overhead', unit: '/ side', min: 6, max: 8,  cue: 'Drop one knee to the floor, glute locked on the down leg. Eliminates hip cheat for strict shoulder strength.' },
-      { id: 'kb_pike_pushup',    name: 'KB Pike Push-Up',                 muscle: 'Shoulders', posture: 'floor',    unit: 'total',  min: 6, max: 10, cue: 'Hands on the floor or handle, hips piked high. Lower the top of your head forward between your hands.' },
-
-      // Back & Biceps (6)
-      { id: 'sa_bent_row',       name: 'Single-Arm Bent-Over Row',        muscle: 'Back',      posture: 'hinge',    unit: '/ side', min: 6, max: 10, cue: 'Rest free forearm on front knee in a staggered stance. Pull bell cleanly to your hip and control the stretch.' },
-      { id: 'gorilla_row',       name: 'Gorilla Row (Single-Bell Alt)',   muscle: 'Back',      posture: 'hinge',    unit: '/ side', min: 6, max: 8,  cue: 'Wide hinge stance; row bell to hip, set down between feet, switch hands rapidly keeping a flat back.' },
-      { id: 'high_pull',         name: 'High Pull',                       muscle: 'Back',      posture: 'hinge',    unit: '/ side', min: 6, max: 10, cue: 'Hinge and snap hips like a swing, then pull elbow high and back as the bell floats to shoulder height.' },
-      { id: 'crush_curl',        name: 'Two-Handed Crush-Grip Curl',      muscle: 'Arms',      posture: 'standing', unit: 'total',  min: 8, max: 10, cue: 'Hold bell by the sides of the sphere and squeeze inward hard through the entire curl.' },
-      { id: 'sa_hammer_curl',    name: 'Single-Arm Hammer Curl',          muscle: 'Arms',      posture: 'standing', unit: '/ side', min: 8, max: 10, cue: 'Hold the handle with a neutral grip, elbow pinned to your ribs, curl smoothly without swinging.' },
-      { id: 'waiters_curl',      name: "Waiter's / Towel Curl",           muscle: 'Arms',      posture: 'standing', unit: 'total',  min: 8, max: 12, cue: 'Cup palms flat under the bell base (or thread a towel through the handle) and curl straight up.' },
-
-      // Legs / Glutes / Hinge (8)
-      { id: 'clean_rack_squat',  name: 'Clean to Rack Squat',             muscle: 'Legs',      posture: 'standing', unit: '/ side', min: 5, max: 6,  cue: 'Clean softly to the rack, drop straight into a tall squat with elbows up and knees tracking toes.' },
-      { id: 'goblet_squat',      name: 'Goblet Squat',                    muscle: 'Legs',      posture: 'standing', unit: 'total',  min: 8, max: 12, cue: 'Hold bell by the horns at chest height; sit deep between your hips with a proud chest.' },
-      { id: 'two_hand_swing',    name: 'Two-Handed Swing',                muscle: 'Legs',      posture: 'hinge',    unit: 'total',  min: 10, max: 15, cue: 'Explosive hip snap; float the bell to chest height with zero lower-back rounding. Arms stay relaxed.' },
-      { id: 'sa_swing',          name: 'Single-Arm Swing',                muscle: 'Legs',      posture: 'hinge',    unit: '/ side', min: 8, max: 10, cue: 'Square your shoulders against the pull; drive hard through the hips and keep free arm matching the tempo.' },
-      { id: 'sa_snatch',         name: 'Single-Arm Snatch',               muscle: 'Full Body', posture: 'overhead', unit: '/ side', min: 5, max: 8,  cue: 'Explosive hip snap, zip the bell close up the body, and punch through the handle at overhead lockout.' },
-      { id: 'reverse_lunge',     name: 'Rack Reverse Lunge',              muscle: 'Legs',      posture: 'standing', unit: '/ side', min: 6, max: 8,  cue: 'Step straight back into a controlled lunge, kiss the back knee lightly, drive through the front heel.' },
-      { id: 'sl_rdl',            name: 'Single-Leg RDL',                  muscle: 'Legs',      posture: 'hinge',    unit: '/ side', min: 6, max: 8,  cue: 'Hold bell opposite the standing leg. Hinge hips back while keeping the torso and back leg in one straight line.' },
-      { id: 'cossack_squat',     name: 'Cossack Squat',                   muscle: 'Legs',      posture: 'standing', unit: '/ side', min: 5, max: 8,  cue: 'Wide stance, hold bell at chest. Shift deeply into one hip while keeping the opposite leg straight and toes up.' },
-
-      // Arms / Core / Carries (8)
-      { id: 'oh_triceps_ext',    name: 'Overhead Triceps Extension',      muscle: 'Arms',      posture: 'overhead', unit: 'total',  min: 8, max: 10, cue: 'Hold bell by the horns behind your head. Keep torso braced and drive straight up to full lockout.' },
-      { id: 'cg_triceps_press',  name: 'Close-Grip Triceps Floor Press',  muscle: 'Arms',      posture: 'floor',    unit: '/ side', min: 6, max: 10, cue: 'Tuck elbow tight against your ribs as you lower to the floor. Lock out strongly for maximum triceps load.' },
-      { id: 'tgu',               name: 'Turkish Get-Up',                  muscle: 'Full Body', posture: 'floor',    unit: '/ side', min: 2, max: 3,  cue: 'Move slowly with eyes locked on the bell overhead. Roll to elbow, post hand, bridge, sweep leg, stand tall.' },
-      { id: 'suitcase_carry',    name: 'Suitcase Carry / March',          muscle: 'Core',      posture: 'standing', unit: '/ side', min: 20, max: 30, cue: 'Hold bell at one side (count steps/marches). Keep shoulders dead level and resist leaning.' },
-      { id: 'halo',              name: 'Kettlebell Halo',                 muscle: 'Core',      posture: 'overhead', unit: '/ side', min: 6, max: 8,  cue: 'Circle the bell tight around your head while locking your ribcage and glutes down—zero torso wobble.' },
-      { id: 'windmill',          name: 'Windmill',                        muscle: 'Core',      posture: 'overhead', unit: '/ side', min: 4, max: 6,  cue: 'Press bell overhead, push hips back laterally, slide free hand down the inside of your shin with eyes on bell.' },
-      { id: 'hollow_pullover',   name: 'Hollow-Body Pullover',            muscle: 'Core',      posture: 'floor',    unit: 'total',  min: 8, max: 10, cue: 'Hold lower back glued to floor in a hollow hold. Arc bell overhead by the horns and pull back over chest.' },
-      { id: 'dead_bug_bell',     name: 'Dead Bug with Bell',              muscle: 'Core',      posture: 'floor',    unit: '/ side', min: 6, max: 8,  cue: 'Hold bell straight over chest while extending opposite legs slowly. Never let lower back arch off the mat.' },
-    ];
-
-    const MUSCLE_GROUPS = ['All', 'Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Core', 'Full Body'];
-    const WEIGHT_PRESETS = [12, 16, 20, 24, 28, 32];
-    const DURATION_PRESETS = [10, 15, 20, 25, 30, 40];
-
-    const getExerciseById = (id) => EXERCISE_POOL.find(e => e.id === id);
-
-    // Smart ergonomic flow sorter: chooses shortest transition path (Ascending Floor->Overhead vs Descending Overhead->Floor)
-    function autoOrderExercises(items) {
-      if (items.length <= 1) return [...items];
-      const rankOf = (item) => {
-        const ex = getExerciseById(item.id);
-        return ex ? (POSTURE_META[ex.posture]?.rank ?? 2) : 2;
+      // =======================================================================
+      // 1. POSTURE METADATA & 30-EXERCISE SINGLE-KETTLEBELL POOL
+      // =======================================================================
+      const POSTURE_META = {
+        floor:    { label: 'Floor',    rank: 0, cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+        hinge:    { label: 'Hinge',    rank: 1, cls: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
+        standing: { label: 'Standing', rank: 2, cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        overhead: { label: 'Overhead', rank: 3, cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
       };
-      const firstRank = rankOf(items[0]);
-      const ascending = [...items].sort((a, b) => rankOf(a) - rankOf(b));
-      const descending = [...items].sort((a, b) => rankOf(b) - rankOf(a));
-      // Pick the direction closest to the user's starting exercise posture for minimal disruption
-      return firstRank <= 1 ? ascending : descending;
-    }
 
-    // =========================================================================
-    // 2. FIVE PRE-BUILT STANDARD WORKOUTS (ERGONOMICALLY ORDERED FOR FLOW)
-    // =========================================================================
-    const STANDARD_WORKOUTS = [
-      {
-        id: 'full-body-chest-arms',
-        isStandard: true,
-        name: 'Full-Body Chest & Arm Bias',
-        description: 'Smooth Floor → Hinge → Standing → Overhead flow hitting chest & arms hard.',
-        durationMin: 20,
-        defaultRest: 90,
-        exercises: [
-          { id: 'sa_floor_press',   min: 6, max: 8 },  // Floor
-          { id: 'offset_pushup',    min: 6, max: 8 },  // Floor
-          { id: 'sa_bent_row',      min: 6, max: 8 },  // Hinge
-          { id: 'two_hand_swing',   min: 10, max: 12 },// Hinge
-          { id: 'clean_rack_squat', min: 5, max: 6 },  // Standing
-          { id: 'crush_curl',       min: 8, max: 10 }, // Standing
-          { id: 'sa_ohp',           min: 5, max: 6 },  // Overhead
-          { id: 'oh_triceps_ext',   min: 8, max: 10 }, // Overhead
-        ],
-      },
-      {
-        id: 'std_upper_hypertrophy',
-        isStandard: true,
-        name: 'Upper Body Hypertrophy',
-        description: 'Floor presses & push-ups flow seamlessly into rows, curls, and overhead work.',
-        durationMin: 20,
-        defaultRest: 90,
-        exercises: [
-          { id: 'crush_floor_press', min: 8, max: 12 }, // Floor
-          { id: 'cg_triceps_press',  min: 6, max: 10 }, // Floor
-          { id: 'offset_pushup',     min: 6, max: 8 },  // Floor
-          { id: 'gorilla_row',       min: 6, max: 8 },  // Hinge
-          { id: 'sa_hammer_curl',    min: 8, max: 10 }, // Standing
-          { id: 'waiters_curl',      min: 8, max: 12 }, // Standing
-          { id: 'half_kneel_press',  min: 6, max: 8 },  // Overhead
-          { id: 'oh_triceps_ext',    min: 8, max: 10 }, // Overhead
-        ],
-      },
-      {
-        id: 'std_core_power',
-        isStandard: true,
-        name: 'Core & Rotational Power',
-        description: 'All floor core moves grouped first, rising through swings & carries to overhead.',
-        durationMin: 20,
-        defaultRest: 60,
-        exercises: [
-          { id: 'dead_bug_bell',   min: 6, max: 8 },   // Floor
-          { id: 'hollow_pullover', min: 8, max: 10 },  // Floor
-          { id: 'tgu',             min: 2, max: 3 },   // Floor
-          { id: 'sa_swing',        min: 8, max: 10 },  // Hinge
-          { id: 'suitcase_carry',  min: 20, max: 30 }, // Standing
-          { id: 'halo',            min: 6, max: 8 },   // Overhead
-          { id: 'windmill',        min: 4, max: 6 },   // Overhead
-        ],
-      },
-      {
-        id: 'std_legs_posterior',
-        isStandard: true,
-        name: 'Legs & Posterior Chain',
-        description: 'Hinges first (swings & RDLs), flowing straight into standing squats & lunges.',
-        durationMin: 20,
-        defaultRest: 90,
-        exercises: [
-          { id: 'two_hand_swing',   min: 10, max: 15 }, // Hinge
-          { id: 'sl_rdl',           min: 6, max: 8 },   // Hinge
-          { id: 'clean_rack_squat', min: 5, max: 6 },   // Standing
-          { id: 'reverse_lunge',    min: 6, max: 8 },   // Standing
-          { id: 'goblet_squat',     min: 8, max: 12 },  // Standing
-          { id: 'cossack_squat',    min: 5, max: 8 },   // Standing
-        ],
-      },
-      {
-        id: 'std_conditioning',
-        isStandard: true,
-        name: 'Conditioning & Metabolic',
-        description: 'Ballistic hinge chain flowing cleanly into squats and overhead lockouts.',
-        durationMin: 15,
-        defaultRest: 60,
-        exercises: [
-          { id: 'gorilla_row',      min: 6, max: 8 },  // Hinge
-          { id: 'sa_swing',         min: 8, max: 10 }, // Hinge
-          { id: 'high_pull',        min: 8, max: 10 }, // Hinge
-          { id: 'clean_rack_squat', min: 5, max: 6 },  // Standing
-          { id: 'push_press',       min: 6, max: 8 },  // Overhead
-          { id: 'sa_snatch',        min: 6, max: 8 },  // Overhead
-        ],
-      },
-    ];
+      const EXERCISE_POOL = [
+        // Chest & Shoulders (8)
+        { id: 'sa_floor_press',    name: 'Single-Arm Floor Press',          muscleGroup: 'Chest',     posture: 'floor',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Keep your free arm out for balance; brace abs so ribs stay down. Pause triceps on the floor before driving up.' },
+        { id: 'offset_pushup',     name: 'Offset / Staggered Push-Up',      muscleGroup: 'Chest',     posture: 'floor',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'One hand flat on the floor, one hand on the bell. Get a deep chest stretch and switch sides halfway.' },
+        { id: 'crush_floor_press', name: 'Crush-Grip Floor Press',          muscleGroup: 'Chest',     posture: 'floor',    unilateral: false, defaultMinReps: 8,  defaultMaxReps: 12, cue: 'Hold the bell by the sides of the sphere, squeeze inward hard, and press straight over your chest.' },
+        { id: 'sa_ohp',            name: 'Single-Arm Overhead Press',       muscleGroup: 'Shoulders', posture: 'overhead', unilateral: true,  defaultMinReps: 5,  defaultMaxReps: 6,  cue: 'Glutes tight, ribs down, fist stacked over elbow. Press biceps beside your ear with zero torso lean.' },
+        { id: 'push_press',        name: 'Push Press',                      muscleGroup: 'Shoulders', posture: 'overhead', unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Shallow dip of the knees, explosive drive upward, and lock out overhead. Control the lowering phase.' },
+        { id: 'bottoms_up_press',  name: 'Bottoms-Up Press',                muscleGroup: 'Shoulders', posture: 'overhead', unilateral: true,  defaultMinReps: 4,  defaultMaxReps: 6,  cue: 'Grip the handle tightly with the bell balanced upside down. Forces brutal grip and shoulder stability.' },
+        { id: 'half_kneel_press',  name: 'Half-Kneeling Press',             muscleGroup: 'Shoulders', posture: 'overhead', unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Drop one knee to the floor, glute locked on the down leg. Eliminates hip cheat for strict shoulder strength.' },
+        { id: 'kb_pike_pushup',    name: 'KB Pike Push-Up',                 muscleGroup: 'Shoulders', posture: 'floor',    unilateral: false, defaultMinReps: 6,  defaultMaxReps: 10, cue: 'Hands on the floor or handle, hips piked high. Lower the top of your head forward between your hands.' },
 
-    // =========================================================================
-    // 3. STATE & DEFENSIVE STORAGE
-    // =========================================================================
-    const STORAGE_KEYS = {
-      CUSTOM_WORKOUTS: 'kb_gs_custom_workouts_v3',
-      HISTORY: 'kb_gs_history_v3',
-      SETTINGS: 'kb_gs_settings_v3',
-      PER_WORKOUT: 'kb_gs_per_workout_state_v3',
-    };
+        // Back & Arms (6)
+        { id: 'sa_bent_row',       name: 'Single-Arm Bent-Over Row',        muscleGroup: 'Back',      posture: 'hinge',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 10, cue: 'Rest free forearm on front knee in a staggered stance. Pull bell cleanly to your hip and control the stretch.' },
+        { id: 'gorilla_row',       name: 'Gorilla Row (Single-Bell Alt)',   muscleGroup: 'Back',      posture: 'hinge',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Wide hinge stance; row bell to hip, set down between feet, switch hands rapidly keeping a flat back.' },
+        { id: 'high_pull',         name: 'High Pull',                       muscleGroup: 'Back',      posture: 'hinge',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 10, cue: 'Hinge and snap hips like a swing, then pull elbow high and back as the bell floats to shoulder height.' },
+        { id: 'crush_curl',        name: 'Two-Handed Crush-Grip Curl',      muscleGroup: 'Arms',      posture: 'standing', unilateral: false, defaultMinReps: 8,  defaultMaxReps: 10, cue: 'Hold bell by the sides of the sphere and squeeze inward hard through the entire curl.' },
+        { id: 'sa_hammer_curl',    name: 'Single-Arm Hammer Curl',          muscleGroup: 'Arms',      posture: 'standing', unilateral: true,  defaultMinReps: 8,  defaultMaxReps: 10, cue: 'Hold the handle with a neutral grip, elbow pinned to your ribs, curl smoothly without swinging.' },
+        { id: 'waiters_curl',      name: "Waiter's / Towel Curl",           muscleGroup: 'Arms',      posture: 'standing', unilateral: false, defaultMinReps: 8,  defaultMaxReps: 12, cue: 'Cup palms flat under the bell base (or thread a towel through the handle) and curl straight up.' },
 
-    const LEGACY_KEYS = {
-      CUSTOM_WORKOUTS: 'kb_gs_custom_workouts_v2',
-      HISTORY: 'kb_gs_history_v2',
-      SETTINGS: 'kb_gs_settings_v2',
-      PER_WORKOUT: 'kb_gs_per_workout_state_v2',
-    };
+        // Legs / Glutes / Hinge (8)
+        { id: 'clean_rack_squat',  name: 'Clean to Rack Squat',             muscleGroup: 'Legs',      posture: 'standing', unilateral: true,  defaultMinReps: 5,  defaultMaxReps: 6,  cue: 'Clean softly to the rack, drop straight into a tall squat with elbows up and knees tracking toes.' },
+        { id: 'goblet_squat',      name: 'Goblet Squat',                    muscleGroup: 'Legs',      posture: 'standing', unilateral: false, defaultMinReps: 8,  defaultMaxReps: 12, cue: 'Hold bell by the horns at chest height; sit deep between your hips with a proud chest.' },
+        { id: 'two_hand_swing',    name: 'Two-Handed Swing',                muscleGroup: 'Legs',      posture: 'hinge',    unilateral: false, defaultMinReps: 10, defaultMaxReps: 15, cue: 'Explosive hip snap; float the bell to chest height with zero lower-back rounding. Arms stay relaxed.' },
+        { id: 'sa_swing',          name: 'Single-Arm Swing',                muscleGroup: 'Legs',      posture: 'hinge',    unilateral: true,  defaultMinReps: 8,  defaultMaxReps: 10, cue: 'Square your shoulders against the pull; drive hard through the hips and keep free arm matching the tempo.' },
+        { id: 'sa_snatch',         name: 'Single-Arm Snatch',               muscleGroup: 'Full Body', posture: 'overhead', unilateral: true,  defaultMinReps: 5,  defaultMaxReps: 8,  cue: 'Explosive hip snap, zip the bell close up the body, and punch through the handle at overhead lockout.' },
+        { id: 'reverse_lunge',     name: 'Rack Reverse Lunge',              muscleGroup: 'Legs',      posture: 'standing', unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Step straight back into a controlled lunge, kiss the back knee lightly, drive through the front heel.' },
+        { id: 'sl_rdl',            name: 'Single-Leg RDL',                  muscleGroup: 'Legs',      posture: 'hinge',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Hold bell opposite the standing leg. Hinge hips back while keeping torso and back leg in one straight line.' },
+        { id: 'cossack_squat',     name: 'Cossack Squat',                   muscleGroup: 'Legs',      posture: 'standing', unilateral: true,  defaultMinReps: 5,  defaultMaxReps: 8,  cue: 'Wide stance, hold bell at chest. Shift deeply into one hip while keeping opposite leg straight and toes up.' },
 
-    function safeLoadJSON(key, legacyKey, fallback) {
-      try {
-        let raw = localStorage.getItem(key);
-        if (!raw && legacyKey) raw = localStorage.getItem(legacyKey);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return parsed !== null && parsed !== undefined ? parsed : fallback;
-      } catch (e) {
-        console.warn('localStorage parse error for', key, e);
-        return fallback;
+        // Arms / Core / Full Body (8)
+        { id: 'oh_triceps_ext',    name: 'Overhead Triceps Extension',      muscleGroup: 'Arms',      posture: 'overhead', unilateral: false, defaultMinReps: 8,  defaultMaxReps: 10, cue: 'Hold bell by the horns behind your head. Keep torso braced and drive straight up to full lockout.' },
+        { id: 'cg_triceps_press',  name: 'Close-Grip Triceps Floor Press',  muscleGroup: 'Arms',      posture: 'floor',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 10, cue: 'Tuck elbow tight against your ribs as you lower to the floor. Lock out strongly for maximum triceps load.' },
+        { id: 'tgu',               name: 'Turkish Get-Up',                  muscleGroup: 'Full Body', posture: 'floor',    unilateral: true,  defaultMinReps: 2,  defaultMaxReps: 3,  cue: 'Move slowly with eyes locked on the bell overhead. Roll to elbow, post hand, bridge, sweep leg, stand tall.' },
+        { id: 'suitcase_carry',    name: 'Suitcase Carry / March',          muscleGroup: 'Core',      posture: 'standing', unilateral: true,  defaultMinReps: 20, defaultMaxReps: 30, cue: 'Hold bell at one side (count steps/marches). Keep shoulders dead level and resist leaning.' },
+        { id: 'halo',              name: 'Kettlebell Halo',                 muscleGroup: 'Core',      posture: 'overhead', unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Circle the bell tight around your head while locking ribcage and glutes down—zero torso wobble.' },
+        { id: 'windmill',          name: 'Windmill',                        muscleGroup: 'Core',      posture: 'overhead', unilateral: true,  defaultMinReps: 4,  defaultMaxReps: 6,  cue: 'Press bell overhead, push hips back laterally, slide free hand down inside of shin with eyes on bell.' },
+        { id: 'hollow_pullover',   name: 'Hollow-Body Pullover',            muscleGroup: 'Core',      posture: 'floor',    unilateral: false, defaultMinReps: 8,  defaultMaxReps: 10, cue: 'Hold lower back glued to floor in a hollow hold. Arc bell overhead by the horns and pull back over chest.' },
+        { id: 'dead_bug_bell',     name: 'Dead Bug with Bell',              muscleGroup: 'Core',      posture: 'floor',    unilateral: true,  defaultMinReps: 6,  defaultMaxReps: 8,  cue: 'Hold bell straight over chest while extending opposite legs slowly. Never let lower back arch off the mat.' },
+      ];
+
+      const MUSCLE_GROUPS = ['All', 'Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Core', 'Full Body'];
+      const WEIGHT_PRESETS = [8, 12, 16, 20, 24, 28, 32, 36, 40];
+      const DURATION_PRESETS = [10, 15, 20, 25, 30, 40];
+
+      const getExerciseById = (id) => EXERCISE_POOL.find(e => e.id === id);
+      const getUnitLabel = (meta) => (meta && meta.unilateral ? '/ side' : 'total');
+
+      function autoOrderExercises(items) {
+        if (!Array.isArray(items) || items.length <= 1) return [...(items || [])];
+        const rankOf = (item) => {
+          const ex = getExerciseById(item.id);
+          return ex ? (POSTURE_META[ex.posture]?.rank ?? 2) : 2;
+        };
+        return [...items].sort((a, b) => rankOf(a) - rankOf(b));
       }
-    }
 
-    function loadJSON(key, fallback) {
-      return safeLoadJSON(key, null, fallback);
-    }
+      // =======================================================================
+      // 2. FIVE PRE-BUILT STANDARD WORKOUTS (ERGONOMICALLY ORDERED)
+      // =======================================================================
+      const STANDARD_WORKOUTS = [
+        {
+          id: 'full-body-chest-arms',
+          isStandard: true,
+          name: 'Full-Body Chest & Arm Bias',
+          description: 'Smooth Floor → Hinge → Standing → Overhead flow hitting chest & arms hard.',
+          durationMin: 20,
+          defaultRest: 90,
+          exercises: [
+            { id: 'sa_floor_press',   min: 6,  max: 8  },
+            { id: 'offset_pushup',    min: 6,  max: 8  },
+            { id: 'sa_bent_row',      min: 6,  max: 8  },
+            { id: 'two_hand_swing',   min: 10, max: 12 },
+            { id: 'clean_rack_squat', min: 5,  max: 6  },
+            { id: 'crush_curl',       min: 8,  max: 10 },
+            { id: 'sa_ohp',           min: 5,  max: 6  },
+            { id: 'oh_triceps_ext',   min: 8,  max: 10 },
+          ],
+        },
+        {
+          id: 'upper-body-hypertrophy',
+          isStandard: true,
+          name: 'Upper Body Hypertrophy',
+          description: 'Floor presses & push-ups flow seamlessly into rows, curls, and overhead work.',
+          durationMin: 20,
+          defaultRest: 90,
+          exercises: [
+            { id: 'crush_floor_press', min: 8, max: 12 },
+            { id: 'cg_triceps_press',  min: 6, max: 10 },
+            { id: 'offset_pushup',     min: 6, max: 8  },
+            { id: 'gorilla_row',       min: 6, max: 8  },
+            { id: 'sa_hammer_curl',    min: 8, max: 10 },
+            { id: 'half_kneel_press',  min: 6, max: 8  },
+            { id: 'oh_triceps_ext',    min: 8, max: 10 },
+          ],
+        },
+        {
+          id: 'core-rotational-power',
+          isStandard: true,
+          name: 'Core & Rotational Power',
+          description: 'Floor core moves grouped first, rising through swings & carries to overhead.',
+          durationMin: 15,
+          defaultRest: 60,
+          exercises: [
+            { id: 'dead_bug_bell',   min: 6,  max: 8  },
+            { id: 'hollow_pullover', min: 8,  max: 10 },
+            { id: 'sa_swing',        min: 8,  max: 10 },
+            { id: 'suitcase_carry',  min: 20, max: 30 },
+            { id: 'halo',            min: 6,  max: 8  },
+            { id: 'windmill',        min: 4,  max: 6  },
+          ],
+        },
+        {
+          id: 'legs-posterior-chain',
+          isStandard: true,
+          name: 'Legs & Posterior Chain',
+          description: 'Hinges first (swings & RDLs), flowing straight into standing squats & lunges.',
+          durationMin: 20,
+          defaultRest: 90,
+          exercises: [
+            { id: 'two_hand_swing',   min: 10, max: 15 },
+            { id: 'sl_rdl',           min: 6,  max: 8  },
+            { id: 'clean_rack_squat', min: 5,  max: 6  },
+            { id: 'reverse_lunge',    min: 6,  max: 8  },
+            { id: 'goblet_squat',     min: 8,  max: 12 },
+            { id: 'cossack_squat',    min: 5,  max: 8  },
+          ],
+        },
+        {
+          id: 'conditioning-metabolic',
+          isStandard: true,
+          name: 'Conditioning & Metabolic',
+          description: 'High-pace hinge chains flowing into squats, presses, and snatches.',
+          durationMin: 20,
+          defaultRest: 60,
+          exercises: [
+            { id: 'offset_pushup',    min: 6, max: 8  },
+            { id: 'gorilla_row',      min: 6, max: 8  },
+            { id: 'sa_swing',         min: 8, max: 10 },
+            { id: 'high_pull',        min: 8, max: 10 },
+            { id: 'clean_rack_squat', min: 5, max: 6  },
+            { id: 'goblet_squat',     min: 8, max: 12 },
+            { id: 'push_press',       min: 6, max: 8  },
+            { id: 'sa_snatch',        min: 6, max: 8  },
+          ],
+        },
+      ];
 
-    function saveJSON(key, value) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.error(e); }
-    }
+      // =======================================================================
+      // 3. SAFE LOCALSTORAGE & STATE
+      // =======================================================================
+      const STORAGE_KEYS = {
+        CUSTOM_WORKOUTS: 'kb_gs_custom_workouts_v4',
+        HISTORY: 'kb_gs_history_v4',
+        SETTINGS: 'kb_gs_settings_v4',
+        PER_WORKOUT: 'kb_gs_per_workout_v4',
+      };
 
-    // Load and validate stored arrays/objects
-    let rawCustom = safeLoadJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, LEGACY_KEYS.CUSTOM_WORKOUTS, []);
-    let customWorkouts = Array.isArray(rawCustom)
-      ? rawCustom.filter(w => w && typeof w === 'object' && w.id && w.name && Array.isArray(w.exercises))
-      : [];
-
-    let rawHistory = safeLoadJSON(STORAGE_KEYS.HISTORY, LEGACY_KEYS.HISTORY, []);
-    let historyData = Array.isArray(rawHistory)
-      ? rawHistory.filter(h => h && typeof h === 'object').map(h => ({
-          ...h,
-          workoutId: h.workoutId || 'full-body-chest-arms',
-          workoutName: h.workoutName || 'Full-Body Chest & Arm Bias',
-          weight: Number(h.weight) || 16,
-          rounds: Number(h.rounds) || 0,
-          elapsedSec: Number(h.elapsedSec) || 0,
-          targetDurationSec: Number(h.targetDurationSec) || (20 * 60),
-          overtimeSec: Number(h.overtimeSec) || 0,
-          reps: (h.reps && typeof h.reps === 'object') ? h.reps : {},
-          targets: (h.targets && typeof h.targets === 'object') ? h.targets : {},
-        }))
-      : [];
-
-    let rawSettings = safeLoadJSON(STORAGE_KEYS.SETTINGS, LEGACY_KEYS.SETTINGS, {});
-    let settings = (rawSettings && typeof rawSettings === 'object') ? {
-      activeWorkoutId: rawSettings.activeWorkoutId || 'full-body-chest-arms',
-      soundEnabled: rawSettings.soundEnabled !== false,
-    } : {
-      activeWorkoutId: 'full-body-chest-arms',
-      soundEnabled: true,
-    };
-
-    let rawPerWorkout = safeLoadJSON(STORAGE_KEYS.PER_WORKOUT, LEGACY_KEYS.PER_WORKOUT, {});
-    let perWorkoutState = (rawPerWorkout && typeof rawPerWorkout === 'object' && !Array.isArray(rawPerWorkout))
-      ? rawPerWorkout
-      : {};
-
-    function getAllWorkouts() { return [...customWorkouts, ...STANDARD_WORKOUTS]; }
-    function getActiveWorkout() {
-      const all = getAllWorkouts();
-      const found = all.find(w => w.id === settings.activeWorkoutId);
-      if (found) return found;
-      // Graceful fallback to first standard workout
-      settings.activeWorkoutId = STANDARD_WORKOUTS[0].id;
-      saveJSON(STORAGE_KEYS.SETTINGS, settings);
-      return STANDARD_WORKOUTS[0];
-    }
-    function formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec));
-      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    }
-
-    // Active session runtime state
-    let currentWeight = 16;
-    let currentReps = {};
-    let currentTargets = {};
-    let checkedExercises = {};
-    let sessionDurationSec = 20 * 60;
-    let sessionTimeLeft = 20 * 60;
-    let sessionElapsedSec = 0;
-    let isOvertime = false;
-    let isSessionRunning = false;
-    let sessionInterval = null;
-    let roundsCompleted = 0;
-    let restTotalDuration = 90;
-    let restTimeLeft = 90;
-    let restInterval = null;
-
-    // Focus Mode state
-    let isFocusMode = false;
-    let activeFocusId = null;
-
-    // Builder & History UI state
-    let editingWorkoutId = null;
-    let builderSelected = [];
-    let activePoolFilter = 'All';
-    let chartMode = 'rounds';
-    let progressChart = null;
-
-    // Web Audio API helpers (safe for iOS/Android)
-    let audioCtx = null;
-    function unlockAudio() {
-      try {
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (Ctx) audioCtx = new Ctx();
+      function safeReadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch (e) {
+          console.warn('Failed reading localStorage:', key, e);
+          return fallback;
         }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      } catch (e) { console.warn('Audio unlock skipped:', e); }
-    }
+      }
 
-    function playBeep(type = 'short', countVal = 0) {
-      if (!settings.soundEnabled) return;
-      try {
-        unlockAudio();
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+      function safeWriteJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          console.warn('Failed writing localStorage:', key, e);
+        }
+      }
 
-        if (type === 'countdown') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(countVal === 1 ? 880 : 620, now);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.start(now);
-          osc.stop(now + 0.15);
-        } else if (type === 'restEnd') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.12);
-          osc.frequency.setValueAtTime(783.99, now + 0.24);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-          osc.start(now);
-          osc.stop(now + 0.58);
-        } else if (type === 'sessionEnd') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.setValueAtTime(554.37, now + 0.15);
-          osc.frequency.setValueAtTime(659.25, now + 0.30);
-          osc.frequency.setValueAtTime(880, now + 0.45);
-          gain.gain.setValueAtTime(0.25, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-          osc.start(now);
-          osc.stop(now + 0.88);
+      const rawCustom = safeReadJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, []);
+      let customWorkouts = Array.isArray(rawCustom)
+        ? rawCustom.filter(w => w && w.id && w.name && Array.isArray(w.exercises) && w.exercises.length > 0)
+        : [];
+
+      const rawHistory = safeReadJSON(STORAGE_KEYS.HISTORY, []);
+      let historyData = Array.isArray(rawHistory)
+        ? rawHistory.filter(h => h && typeof h === 'object')
+        : [];
+
+      const rawSettings = safeReadJSON(STORAGE_KEYS.SETTINGS, {});
+      let settings = (rawSettings && typeof rawSettings === 'object') ? {
+        activeWorkoutId: rawSettings.activeWorkoutId || STANDARD_WORKOUTS[0].id,
+        soundEnabled: rawSettings.soundEnabled !== false,
+      } : {
+        activeWorkoutId: STANDARD_WORKOUTS[0].id,
+        soundEnabled: true,
+      };
+
+      const rawPerWorkout = safeReadJSON(STORAGE_KEYS.PER_WORKOUT, {});
+      let perWorkoutState = (rawPerWorkout && typeof rawPerWorkout === 'object' && !Array.isArray(rawPerWorkout))
+        ? rawPerWorkout
+        : {};
+
+      // Runtime session state
+      let currentWeightKg = 16;
+      let currentTargets = {};
+      let currentActuals = {};
+      let checkedExercises = {};
+      let sessionDurationSec = 20 * 60;
+      let sessionTimeLeft = 20 * 60;
+      let sessionElapsedSec = 0;
+      let isOvertime = false;
+      let isSessionRunning = false;
+      let sessionInterval = null;
+      let roundsCompleted = 0;
+
+      let activeRestDuration = 90;
+      let restTotalDuration = 90;
+      let restTimeLeft = 90;
+      let restInterval = null;
+
+      let isFocusMode = false;
+      let activeFocusId = null;
+
+      // Builder & History UI state
+      let editingWorkoutId = null;
+      let builderSelected = [];
+      let activePoolFilter = 'All';
+      let chartMode = 'rounds';
+      let progressChart = null;
+      let audioCtx = null;
+      let toastTimer = null;
+
+      // =======================================================================
+      // 4. HELPERS (AUDIO, FORMAT, TOAST, MODAL)
+      // =======================================================================
+      function getAllWorkouts() {
+        return [...customWorkouts, ...STANDARD_WORKOUTS];
+      }
+
+      function getActiveWorkout() {
+        const all = getAllWorkouts();
+        const found = all.find(w => w.id === settings.activeWorkoutId);
+        if (found) return found;
+        settings.activeWorkoutId = STANDARD_WORKOUTS[0].id;
+        safeWriteJSON(STORAGE_KEYS.SETTINGS, settings);
+        return STANDARD_WORKOUTS[0];
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function unlockAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (e) {
+          console.warn('Audio unlock skipped:', e);
+        }
+      }
+
+      function playBeep(type = 'short', countVal = 0) {
+        if (!settings.soundEnabled) return;
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'countdown') {
+            osc.type = 'sine';
+            const freqs = { 5: 440, 4: 493.88, 3: 554.37, 2: 659.25, 1: 880 };
+            osc.frequency.setValueAtTime(freqs[countVal] || 520, now);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } else if (type === 'restEnd') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.12);
+            osc.frequency.setValueAtTime(783.99, now + 0.24);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          } else if (type === 'sessionEnd') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554.37, now + 0.14);
+            osc.frequency.setValueAtTime(659.25, now + 0.28);
+            osc.frequency.setValueAtTime(880, now + 0.42);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+            osc.start(now);
+            osc.stop(now + 0.88);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(540, now);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          }
+        } catch (e) {
+          console.warn('Beep error:', e);
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+        const close = () => modal.classList.add('hidden');
+        document.getElementById('confirmCancelBtn').onclick = close;
+        document.getElementById('confirmOkBtn').onclick = () => { close(); onConfirm(); };
+      }
+
+      function syncSoundIcon() {
+        document.getElementById('soundOnIcon').classList.toggle('hidden', !settings.soundEnabled);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', settings.soundEnabled);
+      }
+
+      // =======================================================================
+      // 5. CORE RENDERERS
+      // =======================================================================
+      function renderWorkoutDropdown() {
+        const sel = document.getElementById('activeWorkoutSelect');
+        if (!sel) return;
+        const all = getAllWorkouts();
+        sel.innerHTML = '';
+        all.forEach(w => {
+          const opt = document.createElement('option');
+          opt.value = w.id;
+          opt.textContent = `${w.isStandard ? '' : '★ '}${w.name} (${w.exercises.length} moves • ${w.durationMin || 20}m)`;
+          sel.appendChild(opt);
+        });
+        sel.value = getActiveWorkout().id;
+      }
+
+      function renderWeightControls() {
+        const badge = document.getElementById('selectedWeightBadge');
+        if (badge) badge.textContent = `${currentWeightKg} kg`;
+        const container = document.getElementById('weightPresetContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        WEIGHT_PRESETS.forEach(w => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = Number(currentWeightKg) === w;
+          btn.className = isSelected
+            ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 border border-amber-400 shadow-sm'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
+          btn.textContent = `${w}kg`;
+          btn.onclick = () => {
+            currentWeightKg = w;
+            persistCurrentWorkoutState();
+            renderWeightControls();
+            showToast(`Bell set to ${w} kg`);
+          };
+          container.appendChild(btn);
+        });
+      }
+
+      function renderDurationControls() {
+        const currentMin = Math.round(sessionDurationSec / 60);
+        const label = document.getElementById('targetDurationLabel');
+        if (label) label.textContent = `${currentMin} min`;
+        const container = document.getElementById('durationPresetContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        DURATION_PRESETS.forEach(m => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = currentMin === m
+            ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500 text-slate-950 border border-amber-400'
+            : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
+          btn.textContent = `${m}m`;
+          btn.onclick = () => {
+            setWorkoutDurationMin(m);
+            showToast(`Target length set to ${m} min`);
+          };
+          container.appendChild(btn);
+        });
+      }
+
+      function renderRestPresets() {
+        document.querySelectorAll('.rest-preset-btn').forEach(btn => {
+          const val = Number(btn.dataset.restPreset);
+          const active = activeRestDuration === val;
+          btn.className = `rest-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+            active
+              ? 'bg-amber-500 text-slate-950 border-amber-400'
+              : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+          }`;
+        });
+        document.getElementById('restBtnDurationLabel').textContent = `${activeRestDuration}s`;
+      }
+
+      function renderWizard() {
+        const w = getActiveWorkout();
+        const titleEl = document.getElementById('wizardTitle');
+        const hintEl = document.getElementById('wizardHint');
+        const metaEl = document.getElementById('wizardMeta');
+        if (!titleEl || !hintEl || !metaEl) return;
+
+        const logs = historyData.filter(h => h.workoutId === w.id);
+        if (logs.length === 0) {
+          titleEl.textContent = 'Ready for your baseline session';
+          hintEl.textContent = 'Start at the bottom of each rep range with crisp form and log your Actual reps so the wizard can guide your next move.';
+          metaEl.textContent = '0 logged';
+          return;
+        }
+
+        const last = logs[0];
+        metaEl.textContent = `Last: ${last.weightKg || 16}kg • ${last.rounds || 0} rds`;
+        let metTarget = 0;
+        let maxedRange = 0;
+
+        w.exercises.forEach(item => {
+          const exRec = Array.isArray(last.exercises) ? last.exercises.find(e => e.id === item.id) : null;
+          const actual = exRec ? Number(exRec.actualReps) : item.min;
+          const target = exRec ? Number(exRec.targetReps) : item.min;
+          if (actual >= target) metTarget++;
+          if (actual >= item.max) maxedRange++;
+        });
+
+        const total = w.exercises.length || 1;
+        if (maxedRange >= Math.ceil(total * 0.75) && (last.rounds || 0) >= 3) {
+          titleEl.textContent = 'Time to jump up in bell weight!';
+          hintEl.textContent = `You hit the top of the rep range on ${maxedRange}/${total} moves at ${last.weightKg}kg. Move up a bell size and reset to the bottom rep target.`;
+        } else if (metTarget === total) {
+          titleEl.textContent = 'Targets dialed in — slow tempo or trim rest';
+          hintEl.textContent = `You hit every target last session! Add +1 rep, use a slow 2–3s eccentric lowering phase, or trim rest by 15s for extra conditioning.`;
         } else {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, now);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          osc.start(now);
-          osc.stop(now + 0.13);
+          titleEl.textContent = 'Climb reps at your current bell weight';
+          hintEl.textContent = `Aim to match ${last.rounds} rounds at ${last.weightKg}kg and turn any below-target sets emerald before increasing weight.`;
         }
-      } catch (e) { console.warn('Beep error:', e); }
-    }
-
-    // Focus Mode helpers
-    function getFirstUncompletedId() {
-      const w = getActiveWorkout();
-      const next = w.exercises.find(item => !checkedExercises[item.id]);
-      return next ? next.id : null;
-    }
-
-    function updateFocusPill() {
-      const pill = document.getElementById('focusModePill');
-      const text = document.getElementById('focusPillText');
-      if (!pill || !text) return;
-      const workoutTabVisible = !document.getElementById('tab-workout').classList.contains('hidden');
-      if (workoutTabVisible && (isSessionRunning || isFocusMode)) {
-        pill.classList.remove('hidden');
-        text.textContent = isFocusMode ? 'Overview' : 'Focus';
-      } else {
-        pill.classList.add('hidden');
-      }
-    }
-
-    function enterFocusMode() {
-      isFocusMode = true;
-      activeFocusId = getFirstUncompletedId();
-      renderExerciseList();
-      updateFocusPill();
-      if (activeFocusId) {
-        setTimeout(() => {
-          const el = document.getElementById(`ex-card-${activeFocusId}`);
-          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 90);
-      }
-    }
-
-    function exitFocusMode(scrollTargetEl = null) {
-      isFocusMode = false;
-      activeFocusId = null;
-      renderExerciseList();
-      updateFocusPill();
-      if (scrollTargetEl) {
-        setTimeout(() => {
-          scrollTargetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 90);
-      }
-    }
-
-    // Progression Wizard banner
-    function renderWizard(w) {
-      const titleEl = document.getElementById('wizardTitle');
-      const hintEl = document.getElementById('wizardHint');
-      const metaEl = document.getElementById('wizardMeta');
-      if (!titleEl || !hintEl || !metaEl) return;
-
-      const logs = historyData.filter(h => h.workoutId === w.id);
-      if (logs.length === 0) {
-        titleEl.textContent = 'Ready for your baseline session';
-        hintEl.textContent = 'Start at the bottom of each rep range with crisp form and log what you actually hit so the wizard can guide your next move.';
-        metaEl.textContent = '0 sessions logged';
-        return;
       }
 
-      const last = logs[0];
-      metaEl.textContent = `Last: ${last.weight}kg • ${last.rounds} rds`;
-      let hitTargetCount = 0;
-      let maxedRangeCount = 0;
-      w.exercises.forEach(item => {
-        const rep = last.reps && last.reps[item.id] != null ? last.reps[item.id] : item.min;
-        const tgt = last.targets && last.targets[item.id] != null ? last.targets[item.id] : item.min;
-        if (rep >= tgt) hitTargetCount++;
-        if (rep >= item.max) maxedRangeCount++;
-      });
+      function renderSessionTimer() {
+        const timerEl = document.getElementById('sessionTimerDisplay');
+        const otBadge = document.getElementById('overtimeBadge');
+        const elapsedSub = document.getElementById('sessionElapsedSub');
+        const bar = document.getElementById('sessionProgressBar');
+        const miniTimer = document.getElementById('focusMiniTimer');
 
-      if (w.exercises.length > 0 && maxedRangeCount >= Math.ceil(w.exercises.length * 0.75) && last.rounds >= 3) {
-        titleEl.textContent = 'Time to move up a weight!';
-        hintEl.textContent = `You hit the top of the rep range on ${maxedRangeCount}/${w.exercises.length} moves at ${last.weight}kg. Jump up a bell size and drop back to the bottom rep target.`;
-      } else if (w.exercises.length > 0 && hitTargetCount === w.exercises.length) {
-        titleEl.textContent = 'Targets dialed in — add 1 rep or slow tempo';
-        hintEl.textContent = 'You hit every target last session. Aim for +1 rep on key moves or add a slow 2–3s lowering phase for extra growth.';
-      } else {
-        titleEl.textContent = 'Build consistency on your current reps';
-        hintEl.textContent = `Focus on matching your last session (${last.rounds} rounds at ${last.weight}kg) and turning any below-target sets green.`;
-      }
-    }
+        if (isOvertime) {
+          const otSec = Math.max(0, sessionElapsedSec - sessionDurationSec);
+          timerEl.textContent = `+${formatTime(otSec)}`;
+          timerEl.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-amber-400 font-mono';
+          otBadge.classList.remove('hidden');
+          elapsedSub.classList.remove('hidden');
+          document.getElementById('sessionTargetSubText').textContent = formatTime(sessionDurationSec);
+          document.getElementById('sessionElapsedSubText').textContent = formatTime(sessionElapsedSec);
+          bar.style.width = '100%';
+          bar.className = 'h-full bg-amber-400 animate-pulse transition-all duration-300';
+          if (miniTimer) {
+            miniTimer.textContent = `+${formatTime(otSec)}`;
+            miniTimer.className = 'text-xl font-black font-mono tabular-nums text-amber-400';
+          }
+        } else {
+          timerEl.textContent = formatTime(sessionTimeLeft);
+          timerEl.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white font-mono';
+          otBadge.classList.add('hidden');
+          elapsedSub.classList.add('hidden');
+          const pct = ((sessionDurationSec - sessionTimeLeft) / Math.max(1, sessionDurationSec)) * 100;
+          bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+          bar.className = 'h-full bg-amber-500 transition-all duration-300';
+          if (miniTimer) {
+            miniTimer.textContent = formatTime(sessionTimeLeft);
+            miniTimer.className = 'text-xl font-black font-mono tabular-nums text-white';
+          }
+        }
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
-    }
-
-    function showConfirm(title, message, onConfirm) {
-      const modal = document.getElementById('confirmModal');
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      modal.classList.remove('hidden');
-      const cleanup = () => modal.classList.add('hidden');
-      document.getElementById('confirmCancelBtn').onclick = cleanup;
-      document.getElementById('confirmOkBtn').onclick = () => { cleanup(); onConfirm(); };
-    }
-
-    // =========================================================================
-    // 7. ACTIVE WORKOUT LOADING, DROPDOWN & WEIGHT CONTROLS
-    // =========================================================================
-    function renderWorkoutDropdown() {
-      const sel = document.getElementById('activeWorkoutSelect');
-      if (!sel) return;
-      const all = getAllWorkouts();
-      sel.innerHTML = '';
-      all.forEach(w => {
-        const opt = document.createElement('option');
-        opt.value = w.id;
-        opt.textContent = `${w.isStandard ? '' : '★ '}${w.name} (${w.exercises.length} moves • ${w.durationMin || 20}m)`;
-        sel.appendChild(opt);
-      });
-      const active = getActiveWorkout();
-      sel.value = active.id;
-    }
-
-    function renderWeightControls() {
-      const badge = document.getElementById('selectedWeightBadge');
-      if (badge) badge.textContent = `${currentWeight} kg`;
-      const container = document.getElementById('weightPresetContainer');
-      if (!container) return;
-      container.innerHTML = '';
-      WEIGHT_PRESETS.forEach(w => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isSelected = Number(currentWeight) === w;
-        btn.className = isSelected
-          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 border border-amber-400 shadow-sm'
-          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
-        btn.textContent = `${w}kg`;
-        btn.onclick = () => {
-          currentWeight = w;
-          persistCurrentWorkoutState();
-          renderWeightControls();
-          showToast(`Bell set to ${w} kg`);
-        };
-        container.appendChild(btn);
-      });
-    }
-
-    function loadActiveWorkoutIntoSession(resetTimer = true) {
-      const w = getActiveWorkout();
-      settings.activeWorkoutId = w.id;
-      saveJSON(STORAGE_KEYS.SETTINGS, settings);
-
-      const saved = perWorkoutState[w.id] || {};
-      const preferredMin = saved.durationMin != null ? Number(saved.durationMin) : (w.durationMin || 20);
-      currentWeight = saved.weight != null ? Number(saved.weight) : 16;
-      currentReps = {};
-      currentTargets = {};
-      checkedExercises = {};
-      w.exercises.forEach(item => {
-        const lastRep = saved.reps && saved.reps[item.id] != null ? saved.reps[item.id] : item.min;
-        currentTargets[item.id] = Math.min(item.max, Math.max(item.min, lastRep));
-        currentReps[item.id] = lastRep;
-        checkedExercises[item.id] = false;
-      });
-
-      if (resetTimer) {
-        clearInterval(sessionInterval);
-        isSessionRunning = false;
-        isFocusMode = false;
-        activeFocusId = null;
-        sessionDurationSec = preferredMin * 60;
-        sessionTimeLeft = sessionDurationSec;
-        sessionElapsedSec = 0;
-        isOvertime = false;
-        roundsCompleted = 0;
-        restTotalDuration = w.defaultRest || 90;
-        stopRestTimer(false);
-        document.getElementById('timerStartPauseText').textContent = 'Start Workout';
-        document.getElementById('playIcon').classList.remove('hidden');
-        document.getElementById('pauseIcon').classList.add('hidden');
+        document.getElementById('roundCountLabel').textContent = roundsCompleted;
+        const bottomText = document.getElementById('completeRoundBottomText');
+        if (bottomText) {
+          bottomText.textContent = `Complete Round ${roundsCompleted + 1} & Start Rest (${activeRestDuration}s)`;
+        }
+        renderRestPresets();
       }
 
-      renderWorkoutDropdown();
-      document.getElementById('activeWorkoutDesc').textContent = w.description || `${preferredMin} min • ${w.defaultRest}s rest • ${w.exercises.length} exercises`;
-      renderWizard(w);
-      renderDurationControls();
-      renderSessionTimer();
-      renderWeightControls();
-      renderExerciseList();
-      updateFocusPill();
-    }
+      function renderExerciseList() {
+        const w = getActiveWorkout();
+        const list = document.getElementById('exerciseList');
+        if (!list) return;
+        list.innerHTML = '';
 
-    function persistCurrentWorkoutState() {
-      const w = getActiveWorkout();
-      const prev = perWorkoutState[w.id] || {};
-      perWorkoutState[w.id] = {
-        ...prev,
-        weight: currentWeight,
-        durationMin: Math.round(sessionDurationSec / 60),
-        reps: { ...currentReps },
-      };
-      saveJSON(STORAGE_KEYS.PER_WORKOUT, perWorkoutState);
-    }
+        let doneCount = 0;
+        w.exercises.forEach((item, idx) => {
+          const meta = getExerciseById(item.id);
+          if (!meta) return;
+          const isDone = !!checkedExercises[item.id];
+          if (isDone) doneCount++;
 
-    function setWorkoutDurationMin(minutes) {
-      const clamped = Math.max(1, Math.min(120, Math.round(minutes)));
-      sessionDurationSec = clamped * 60;
-      if (!isSessionRunning && sessionElapsedSec === 0) {
-        sessionTimeLeft = sessionDurationSec;
-        isOvertime = false;
-      } else {
-        sessionTimeLeft = sessionDurationSec - sessionElapsedSec;
-        isOvertime = sessionTimeLeft < 0;
-      }
-      persistCurrentWorkoutState();
-      renderDurationControls();
-      renderSessionTimer();
-    }
+          const target = currentTargets[item.id] != null ? currentTargets[item.id] : item.min;
+          const actual = currentActuals[item.id] != null ? currentActuals[item.id] : target;
+          const pInfo = POSTURE_META[meta.posture] || POSTURE_META.standing;
+          const unit = getUnitLabel(meta);
 
-    function renderDurationControls() {
-      const currentMin = Math.round(sessionDurationSec / 60);
-      const label = document.getElementById('targetDurationLabel');
-      if (label) label.textContent = `${currentMin} min`;
-      const container = document.getElementById('durationPresetContainer');
-      if (!container) return;
-      container.innerHTML = '';
-      DURATION_PRESETS.forEach(m => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const active = currentMin === m;
-        btn.className = active
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500 text-slate-950 border border-amber-400'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
-        btn.textContent = `${m}m`;
-        btn.onclick = () => {
-          setWorkoutDurationMin(m);
-          showToast(`Target length set to ${m} min`);
-        };
-        container.appendChild(btn);
-      });
-    }
+          let actualColor = 'text-emerald-400';
+          if (actual < target) actualColor = 'text-amber-400';
+          else if (actual > target) actualColor = 'text-cyan-400';
 
-    function renderSessionTimer() {
-      const w = getActiveWorkout();
-      const restDur = w.defaultRest || 90;
-      const timerEl = document.getElementById('sessionTimerDisplay');
-      const otBadge = document.getElementById('overtimeBadge');
-      const elapsedSub = document.getElementById('sessionElapsedSub');
-      const bar = document.getElementById('sessionProgressBar');
+          const card = document.createElement('div');
+          card.id = `ex-card-${item.id}`;
+          card.className = `rounded-2xl border transition-all ${
+            isDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-[#111827] border-slate-800'
+          }`;
 
-      if (isOvertime) {
-        const otSec = Math.max(0, sessionElapsedSec - sessionDurationSec);
-        timerEl.textContent = `+${formatTime(otSec)}`;
-        timerEl.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-amber-400 font-mono';
-        otBadge.classList.remove('hidden');
-        elapsedSub.classList.remove('hidden');
-        document.getElementById('sessionTargetSubText').textContent = formatTime(sessionDurationSec);
-        document.getElementById('sessionElapsedSubText').textContent = formatTime(sessionElapsedSec);
-        bar.style.width = '100%';
-        bar.className = 'h-full bg-amber-400 animate-pulse transition-all duration-300';
-      } else {
-        timerEl.textContent = formatTime(sessionTimeLeft);
-        timerEl.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white font-mono';
-        otBadge.classList.add('hidden');
-        elapsedSub.classList.add('hidden');
-        const pct = ((sessionDurationSec - sessionTimeLeft) / Math.max(1, sessionDurationSec)) * 100;
-        bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-        bar.className = 'h-full bg-amber-500 transition-all duration-300';
-      }
+          card.innerHTML = `
+            <div class="p-3.5 flex items-start gap-3">
+              <button type="button" data-check="${item.id}" aria-label="Mark ${meta.name} complete"
+                class="mt-0.5 w-8 h-8 shrink-0 rounded-xl border-2 flex items-center justify-center transition ${
+                  isDone ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 bg-slate-900/60 text-transparent hover:border-amber-400'
+                }">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
 
-      document.getElementById('roundCountLabel').textContent = roundsCompleted;
-      document.getElementById('restBtnDurationLabel').textContent = `${restDur}s`;
-      const bottomText = document.getElementById('completeRoundBottomText');
-      if (bottomText) {
-        bottomText.textContent = `Complete Round ${roundsCompleted + 1} & Start Rest (${restDur}s)`;
-      }
-    }
-
-    function completeCurrentRound() {
-      const w = getActiveWorkout();
-      const restDur = w.defaultRest || 90;
-      roundsCompleted++;
-      renderSessionTimer();
-      Object.keys(checkedExercises).forEach(k => checkedExercises[k] = false);
-      // Zoom smoothly back out to overview & scroll to Rest Timer
-      exitFocusMode(document.getElementById('restBar'));
-      startRestTimer(restDur);
-      playBeep('short');
-      showToast(`Round ${roundsCompleted} complete! Resting ${restDur}s...`);
-    }
-
-    function renderExerciseList() {
-      const w = getActiveWorkout();
-      const list = document.getElementById('exerciseList');
-      list.innerHTML = '';
-      let doneCount = 0;
-
-      // Ensure activeFocusId points to a valid uncompleted exercise when in Focus Mode
-      if (isFocusMode && (!activeFocusId || checkedExercises[activeFocusId])) {
-        activeFocusId = getFirstUncompletedId();
-      }
-
-      w.exercises.forEach((item, idx) => {
-        const meta = getExerciseById(item.id);
-        if (!meta) return;
-        const isDone = !!checkedExercises[item.id];
-        if (isDone) doneCount++;
-
-        const pInfo = POSTURE_META[meta.posture] || POSTURE_META.standing;
-        const targetVal = currentTargets[item.id] != null ? currentTargets[item.id] : item.min;
-        const actualVal = currentReps[item.id] != null ? currentReps[item.id] : targetVal;
-        let actualColorClass = 'text-emerald-400';
-        if (actualVal < targetVal) actualColorClass = 'text-amber-400';
-        else if (actualVal > targetVal) actualColorClass = 'text-cyan-400';
-
-        const isFocusedCard = isFocusMode && activeFocusId === item.id;
-        const isDimmedCard = isFocusMode && activeFocusId && activeFocusId !== item.id;
-
-        const card = document.createElement('div');
-        card.id = `ex-card-${item.id}`;
-        card.className = `exercise-card rounded-2xl border ${
-          isDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-[#111827] border-slate-800'
-        } ${isFocusedCard ? 'focus-active' : ''} ${isDimmedCard ? 'focus-dimmed' : ''}`;
-
-        card.innerHTML = `
-          <div class="p-3.5 flex items-start gap-3">
-            <button type="button" data-check="${item.id}" aria-label="Mark exercise complete"
-              class="ex-check-btn mt-0.5 w-7 h-7 shrink-0 rounded-xl border-2 flex items-center justify-center transition ${
-                isDone ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 bg-slate-900 text-transparent hover:border-amber-400'
-              }">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-            </button>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <p class="ex-title text-sm font-bold leading-snug ${isDone ? 'text-emerald-300 line-through decoration-emerald-500/60' : 'text-white'}">
-                  ${idx + 1}. ${meta.name}
-                </p>
-                ${isFocusedCard ? `<span class="shrink-0 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">Now</span>` : ''}
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25">
-                  Target: ${targetVal} (${item.min}–${item.max} ${meta.unit})
-                </span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${pInfo.cls}">${pInfo.label}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${meta.muscle}</span>
-              </div>
-              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800 gap-2">
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mr-0.5">Actual:</span>
-                    <button type="button" data-dec="${item.id}" aria-label="Decrease actual reps" class="ex-rep-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700 transition">−</button>
-                    <span class="ex-rep-val w-8 text-center text-base font-black tabular-nums ${actualColorClass}">${actualVal}</span>
-                    <button type="button" data-inc="${item.id}" aria-label="Increase actual reps" class="ex-rep-btn w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700 transition">+</button>
-                  </div>
-                  <p class="text-[10px] text-slate-500 mt-1">Log what you actually hit</p>
-                </div>
-                <button type="button" data-cue="${item.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1 shrink-0">
-                  Cue
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform cue-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-              <div id="cue-${item.id}" class="cue-content">
-                <div class="cue-inner">
-                  <p class="mt-2.5 text-xs text-slate-300 leading-relaxed bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
-                    ${meta.cue}
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-sm font-extrabold leading-snug ${isDone ? 'text-emerald-300 line-through decoration-emerald-500/60' : 'text-white'}">
+                    ${idx + 1}. ${meta.name}
                   </p>
+                  <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${pInfo.cls}">${pInfo.label}</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    Target: ${target} (${item.min}–${item.max} ${unit})
+                  </span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${meta.muscleGroup}</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-800/80">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] font-bold text-slate-400">Actual:</span>
+                      <button type="button" data-dec="${item.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black border border-slate-700">−</button>
+                      <span class="w-8 text-center text-base font-black tabular-nums ${actualColor}">${actual}</span>
+                      <button type="button" data-inc="${item.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black border border-slate-700">+</button>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1">Log what you actually hit</p>
+                  </div>
+
+                  <button type="button" data-cue="${item.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1 transition">
+                    Form Cue
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform cue-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                </div>
+
+                <div id="cue-${item.id}" class="cue-content">
+                  <div class="cue-inner">
+                    <p class="mt-2.5 text-xs text-slate-300 leading-relaxed bg-slate-900/70 rounded-xl p-2.5 border border-slate-800">${meta.cue}</p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        `;
-        list.appendChild(card);
-      });
+          `;
+          list.appendChild(card);
+        });
 
-      document.getElementById('checkedCount').textContent = doneCount;
-      document.getElementById('totalExCount').textContent = w.exercises.length;
+        document.getElementById('checkedCount').textContent = doneCount;
+        document.getElementById('totalExCount').textContent = w.exercises.length;
 
-      const allDone = w.exercises.length > 0 && doneCount === w.exercises.length;
-      const bottomBtn = document.getElementById('completeRoundBottomBtn');
-      if (bottomBtn) {
-        bottomBtn.classList.toggle('btn-ready-pulse', allDone);
-        bottomBtn.classList.toggle('ring-2', allDone);
-        bottomBtn.classList.toggle('ring-emerald-300', allDone);
+        const bottomBtn = document.getElementById('completeRoundBottomBtn');
+        if (bottomBtn) {
+          bottomBtn.classList.toggle('btn-ready-pulse', w.exercises.length > 0 && doneCount === w.exercises.length);
+        }
+
+        // Bind card actions
+        list.querySelectorAll('[data-check]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.check;
+            checkedExercises[id] = !checkedExercises[id];
+            playBeep('short');
+            renderExerciseList();
+          };
+        });
+        list.querySelectorAll('[data-dec]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.dec;
+            currentActuals[id] = Math.max(0, (currentActuals[id] || 0) - 1);
+            persistCurrentWorkoutState();
+            renderExerciseList();
+          };
+        });
+        list.querySelectorAll('[data-inc]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.inc;
+            currentActuals[id] = Math.min(100, (currentActuals[id] || 0) + 1);
+            persistCurrentWorkoutState();
+            renderExerciseList();
+          };
+        });
+        list.querySelectorAll('[data-cue]').forEach(btn => {
+          btn.onclick = () => {
+            const el = document.getElementById(`cue-${btn.dataset.cue}`);
+            if (el) el.classList.toggle('open');
+            btn.querySelector('.cue-arrow').classList.toggle('rotate-180');
+          };
+        });
       }
 
-      list.querySelectorAll('[data-check]').forEach(b => b.onclick = () => {
-        const id = b.dataset.check;
-        checkedExercises[id] = !checkedExercises[id];
-        if (isFocusMode && checkedExercises[id]) {
-          const nextId = getFirstUncompletedId();
-          if (nextId) {
-            activeFocusId = nextId;
-            renderExerciseList();
-            setTimeout(() => {
-              const nextEl = document.getElementById(`ex-card-${nextId}`);
-              if (nextEl) nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 90);
-          } else {
-            // All exercises complete: smoothly scroll to the pulsing Complete Round button
-            activeFocusId = null;
-            renderExerciseList();
-            setTimeout(() => {
-              if (bottomBtn) bottomBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 120);
-          }
-        } else {
-          renderExerciseList();
+      // =======================================================================
+      // 6. FOCUS MODE OVERLAY
+      // =======================================================================
+      function getFirstUncompletedId() {
+        const w = getActiveWorkout();
+        const found = w.exercises.find(item => !checkedExercises[item.id]);
+        return found ? found.id : null;
+      }
+
+      function updateFocusPill() {
+        const pill = document.getElementById('focusModePill');
+        if (!pill) return;
+        const onWorkoutTab = !document.getElementById('tab-workout').classList.contains('hidden');
+        pill.classList.toggle('hidden', !(onWorkoutTab && isSessionRunning && !isFocusMode));
+      }
+
+      function renderFocusOverlay(animateSwap = false) {
+        const w = getActiveWorkout();
+        if (!activeFocusId || checkedExercises[activeFocusId]) {
+          activeFocusId = getFirstUncompletedId();
         }
-      });
+        if (!activeFocusId) return;
 
-      list.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => {
-        const id = b.dataset.dec;
-        currentReps[id] = Math.max(1, (currentReps[id] || 1) - 1);
-        persistCurrentWorkoutState();
-        renderExerciseList();
-      });
-      list.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
-        const id = b.dataset.inc;
-        currentReps[id] = Math.min(100, (currentReps[id] || 1) + 1);
-        persistCurrentWorkoutState();
-        renderExerciseList();
-      });
-      list.querySelectorAll('[data-cue]').forEach(b => b.onclick = () => {
-        const el = document.getElementById(`cue-${b.dataset.cue}`);
-        el.classList.toggle('open');
-        b.querySelector('.cue-arrow').classList.toggle('rotate-180');
-      });
-    }
+        const idx = w.exercises.findIndex(item => item.id === activeFocusId);
+        const item = w.exercises[idx];
+        const meta = item ? getExerciseById(item.id) : null;
+        if (!meta) return;
 
-    // Timer Functions
-    function toggleSessionTimer() {
-      unlockAudio();
-      if (isSessionRunning) {
-        clearInterval(sessionInterval);
-        isSessionRunning = false;
-        document.getElementById('timerStartPauseText').textContent = 'Resume';
-        document.getElementById('playIcon').classList.remove('hidden');
-        document.getElementById('pauseIcon').classList.add('hidden');
+        const pInfo = POSTURE_META[meta.posture] || POSTURE_META.standing;
+        const targetVal = currentTargets[item.id] != null ? currentTargets[item.id] : item.min;
+        const actualVal = currentActuals[item.id] != null ? currentActuals[item.id] : targetVal;
+        const remainingCount = w.exercises.filter(ex => !checkedExercises[ex.id]).length;
+
+        document.getElementById('focusRoundBadge').textContent = `Round ${roundsCompleted + 1}`;
+        document.getElementById('focusProgressBadge').textContent = `Exercise ${idx + 1} of ${w.exercises.length}`;
+        const postureEl = document.getElementById('focusPostureBadge');
+        postureEl.textContent = pInfo.label;
+        postureEl.className = `text-xs font-bold px-2.5 py-1 rounded-lg border ${pInfo.cls}`;
+        document.getElementById('focusExTitle').textContent = meta.name;
+        document.getElementById('focusTargetBadge').textContent = `Target: ${targetVal} (${item.min}–${item.max} ${getUnitLabel(meta)})`;
+        document.getElementById('focusMuscleBadge').textContent = meta.muscleGroup;
+        document.getElementById('focusFormCue').textContent = meta.cue;
+
+        const repValEl = document.getElementById('focusRepVal');
+        const hintEl = document.getElementById('focusRepStatusHint');
+        repValEl.textContent = actualVal;
+        if (actualVal < targetVal) {
+          repValEl.className = 'text-6xl font-black tabular-nums text-amber-400 w-24 text-center';
+          hintEl.textContent = `${targetVal - actualVal} below target — adjust to what you hit`;
+        } else if (actualVal > targetVal) {
+          repValEl.className = 'text-6xl font-black tabular-nums text-cyan-400 w-24 text-center';
+          hintEl.textContent = `${actualVal - targetVal} above target — strong work!`;
+        } else {
+          repValEl.className = 'text-6xl font-black tabular-nums text-emerald-400 w-24 text-center';
+          hintEl.textContent = 'On target — tap below when finished';
+        }
+
+        document.getElementById('focusCompleteBtnText').textContent =
+          remainingCount <= 1
+            ? `Complete Round ${roundsCompleted + 1} & Start Rest (${activeRestDuration}s)`
+            : 'Complete Exercise';
+
+        if (animateSwap) {
+          const body = document.getElementById('focusCardBody');
+          body.classList.remove('focus-swap');
+          void body.offsetWidth;
+          body.classList.add('focus-swap');
+          document.getElementById('focusCueContent').classList.remove('open');
+          document.getElementById('focusCueArrow').classList.remove('rotate-180');
+        }
+      }
+
+      function enterFocusMode() {
+        const nextId = getFirstUncompletedId();
+        if (!nextId) return;
+        isFocusMode = true;
+        activeFocusId = nextId;
+        renderFocusOverlay(true);
+        document.getElementById('focusOverlay').classList.add('open');
+        document.body.style.overflow = 'hidden';
         updateFocusPill();
-      } else {
+      }
+
+      function exitFocusMode(scrollTargetEl = null) {
+        isFocusMode = false;
+        activeFocusId = null;
+        document.getElementById('focusOverlay').classList.remove('open');
+        document.body.style.overflow = '';
+        renderExerciseList();
+        updateFocusPill();
+        if (scrollTargetEl) {
+          setTimeout(() => {
+            scrollTargetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 120);
+        }
+      }
+
+      // =======================================================================
+      // 7. WORKOUT LOADING, PERSISTENCE & TIMERS
+      // =======================================================================
+      function persistCurrentWorkoutState() {
+        const w = getActiveWorkout();
+        perWorkoutState[w.id] = {
+          weightKg: currentWeightKg,
+          durationMin: Math.round(sessionDurationSec / 60),
+          defaultRest: activeRestDuration,
+          actuals: { ...currentActuals },
+        };
+        safeWriteJSON(STORAGE_KEYS.PER_WORKOUT, perWorkoutState);
+      }
+
+      function loadActiveWorkoutIntoSession(resetTimer = true) {
+        const w = getActiveWorkout();
+        settings.activeWorkoutId = w.id;
+        safeWriteJSON(STORAGE_KEYS.SETTINGS, settings);
+
+        const saved = perWorkoutState[w.id] || {};
+        currentWeightKg = saved.weightKg != null ? Number(saved.weightKg) : 16;
+        const preferredMin = saved.durationMin != null ? Number(saved.durationMin) : (w.durationMin || 20);
+        activeRestDuration = saved.defaultRest != null ? Number(saved.defaultRest) : (w.defaultRest || 90);
+
+        currentTargets = {};
+        currentActuals = {};
+        checkedExercises = {};
+        w.exercises.forEach(item => {
+          const lastVal = saved.actuals && saved.actuals[item.id] != null ? Number(saved.actuals[item.id]) : item.min;
+          currentTargets[item.id] = Math.min(item.max, Math.max(item.min, lastVal));
+          currentActuals[item.id] = lastVal;
+          checkedExercises[item.id] = false;
+        });
+
+        if (resetTimer) {
+          clearInterval(sessionInterval);
+          sessionInterval = null;
+          isSessionRunning = false;
+          exitFocusMode();
+          sessionDurationSec = preferredMin * 60;
+          sessionTimeLeft = sessionDurationSec;
+          sessionElapsedSec = 0;
+          isOvertime = false;
+          roundsCompleted = 0;
+          stopRestTimer(false);
+          document.getElementById('timerStartPauseText').textContent = 'Start Workout';
+          document.getElementById('playIcon').classList.remove('hidden');
+          document.getElementById('pauseIcon').classList.add('hidden');
+        }
+
+        renderWorkoutDropdown();
+        document.getElementById('activeWorkoutDesc').textContent =
+          w.description || `${preferredMin} min • ${activeRestDuration}s rest • ${w.exercises.length} exercises`;
+        renderWizard();
+        renderDurationControls();
+        renderSessionTimer();
+        renderWeightControls();
+        renderExerciseList();
+        updateFocusPill();
+      }
+
+      function setWorkoutDurationMin(minutes) {
+        const clamped = Math.max(1, Math.min(120, Math.round(minutes)));
+        sessionDurationSec = clamped * 60;
+        if (!isSessionRunning && sessionElapsedSec === 0) {
+          sessionTimeLeft = sessionDurationSec;
+          isOvertime = false;
+        } else {
+          sessionTimeLeft = sessionDurationSec - sessionElapsedSec;
+          isOvertime = sessionTimeLeft < 0;
+        }
+        persistCurrentWorkoutState();
+        renderDurationControls();
+        renderSessionTimer();
+      }
+
+      function toggleSessionTimer() {
+        unlockAudio();
+        if (isSessionRunning) {
+          clearInterval(sessionInterval);
+          sessionInterval = null;
+          isSessionRunning = false;
+          document.getElementById('timerStartPauseText').textContent = 'Resume';
+          document.getElementById('playIcon').classList.remove('hidden');
+          document.getElementById('pauseIcon').classList.add('hidden');
+          updateFocusPill();
+          return;
+        }
+
         isSessionRunning = true;
         document.getElementById('timerStartPauseText').textContent = 'Pause';
         document.getElementById('playIcon').classList.add('hidden');
         document.getElementById('pauseIcon').classList.remove('hidden');
         playBeep('short');
-        // Smoothly zoom into the first uncompleted exercise card!
-        enterFocusMode();
+
+        if (!restInterval) enterFocusMode();
+
         sessionInterval = setInterval(() => {
           sessionElapsedSec++;
           sessionTimeLeft = sessionDurationSec - sessionElapsedSec;
 
           if (sessionTimeLeft > 0 && sessionTimeLeft <= 5) {
             playBeep('countdown', sessionTimeLeft);
-          }
-
-          if (sessionTimeLeft === 0 && !isOvertime) {
+          } else if (sessionTimeLeft === 0) {
             isOvertime = true;
             playBeep('sessionEnd');
-            showToast('Target time reached! Counting Overtime (+00:01...)');
+            showToast('Target time reached! Overtime started.');
           } else if (sessionTimeLeft < 0) {
             isOvertime = true;
           }
@@ -1324,643 +1444,695 @@
           renderSessionTimer();
         }, 1000);
       }
-    }
 
-    function startRestTimer(duration) {
-      unlockAudio();
-      stopRestTimer(false);
-      restTotalDuration = duration;
-      restTimeLeft = duration;
-      document.getElementById('restBar').classList.remove('hidden');
-      renderRestTimer();
-      restInterval = setInterval(() => {
-        restTimeLeft--;
+      function startRestTimer(duration = activeRestDuration) {
+        unlockAudio();
+        stopRestTimer(false);
+        restTotalDuration = duration;
+        restTimeLeft = duration;
+        document.getElementById('restBar').classList.remove('hidden');
         renderRestTimer();
-        if (restTimeLeft > 0 && restTimeLeft <= 5) {
-          playBeep('countdown', restTimeLeft);
-        }
-        if (restTimeLeft <= 0) {
-          stopRestTimer(true);
-          playBeep('restEnd');
-          showToast('Rest over — hit the next round!');
-        }
-      }, 1000);
-    }
 
-    function renderRestTimer() {
-      document.getElementById('restTimerDisplay').textContent = formatTime(restTimeLeft);
-      const pct = (restTimeLeft / Math.max(1, restTotalDuration)) * 100;
-      document.getElementById('restProgressBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
-    }
-
-    function stopRestTimer(refocusExercise = false) {
-      if (restInterval) clearInterval(restInterval);
-      restInterval = null;
-      document.getElementById('restBar').classList.add('hidden');
-      if (refocusExercise && isSessionRunning) {
-        enterFocusMode();
-      }
-    }
-
-    // =========================================================================
-    // 8. WORKOUTS LIBRARY & CUSTOM BUILDER
-    // =========================================================================
-    function switchBuilderSubTab(mode) {
-      const isLib = mode === 'library';
-      document.getElementById('builderLibraryView').classList.toggle('hidden', !isLib);
-      document.getElementById('builderCreateView').classList.toggle('hidden', isLib);
-      document.getElementById('subTabLibraryBtn').className = isLib
-        ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
-        : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
-      document.getElementById('subTabCreateBtn').className = !isLib
-        ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
-        : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
-
-      if (isLib) renderWorkoutLibrary();
-      else { renderBuilderSelected(); renderExercisePool(); }
-    }
-
-    function renderWorkoutLibrary() {
-      const custEl = document.getElementById('customWorkoutsList');
-      const stdEl = document.getElementById('standardWorkoutsList');
-
-      custEl.innerHTML = '';
-      if (customWorkouts.length === 0) {
-        custEl.innerHTML = `<div class="bg-[#111827] rounded-2xl p-4 border border-dashed border-slate-700 text-center text-xs text-slate-400">No custom workouts yet. Tap <strong>+ Build Custom</strong> above to design your own!</div>`;
-      } else {
-        customWorkouts.forEach(w => custEl.appendChild(createLibraryCard(w, true)));
-      }
-
-      stdEl.innerHTML = '';
-      STANDARD_WORKOUTS.forEach(w => stdEl.appendChild(createLibraryCard(w, false)));
-    }
-
-    function createLibraryCard(w, isCustom) {
-      const isActive = w.id === settings.activeWorkoutId;
-      const card = document.createElement('div');
-      card.className = `rounded-2xl p-3.5 border transition cursor-pointer ${
-        isActive ? 'bg-amber-500/10 border-amber-500/50' : 'bg-[#111827] border-slate-800 hover:border-slate-600'
-      }`;
-      const sessionsCount = historyData.filter(h => h.workoutId === w.id).length;
-
-      card.innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-sm font-extrabold text-white">${isCustom ? '★ ' : ''}${w.name}</p>
-            <p class="text-xs text-slate-400 mt-0.5">${w.description || ''}</p>
-            <div class="flex flex-wrap gap-1.5 mt-2">
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.exercises.length} moves</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.durationMin || 20} min</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.defaultRest || 90}s rest</span>
-              ${sessionsCount ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${sessionsCount} logged</span>` : ''}
-            </div>
-          </div>
-          <button type="button" data-use="${w.id}"
-            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${
-              isActive ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
-            }">
-            ${isActive ? 'Active' : 'Select'}
-          </button>
-        </div>
-        <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-800/80">
-          <button type="button" data-dup="${w.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400">Duplicate</button>
-          ${isCustom ? `
-            <button type="button" data-edit="${w.id}" class="text-[11px] font-bold text-slate-400 hover:text-white">Edit</button>
-            <button type="button" data-del="${w.id}" class="text-[11px] font-bold text-red-400 hover:text-red-300 ml-auto">Delete</button>
-          ` : ''}
-        </div>
-      `;
-
-      const selectThisWorkout = () => {
-        settings.activeWorkoutId = w.id;
-        loadActiveWorkoutIntoSession(true);
-        switchTab('workout');
-        showToast(`Loaded: ${w.name}`);
-      };
-
-      card.onclick = (e) => {
-        if (e.target.closest('[data-dup], [data-edit], [data-del]')) return;
-        selectThisWorkout();
-      };
-      card.querySelector('[data-use]').onclick = (e) => {
-        e.stopPropagation();
-        selectThisWorkout();
-      };
-      card.querySelector('[data-dup]').onclick = () => {
-        const copy = {
-          ...JSON.parse(JSON.stringify(w)),
-          id: 'cust_' + Date.now(),
-          isStandard: false,
-          name: `${w.name} (Copy)`,
-        };
-        customWorkouts.unshift(copy);
-        saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
-        renderWorkoutLibrary();
-        renderWorkoutDropdown();
-        showToast('Workout duplicated!');
-      };
-      if (isCustom) {
-        card.querySelector('[data-edit]').onclick = () => {
-          editingWorkoutId = w.id;
-          document.getElementById('builderFormTitle').textContent = 'Edit Custom Workout';
-          document.getElementById('cancelEditBtn').classList.remove('hidden');
-          document.getElementById('builderNameInput').value = w.name;
-          document.getElementById('builderDescInput').value = w.description || '';
-          document.getElementById('builderDurationSelect').value = String(w.durationMin || 20);
-          document.getElementById('builderRestSelect').value = String(w.defaultRest || 90);
-          builderSelected = JSON.parse(JSON.stringify(w.exercises));
-          switchBuilderSubTab('create');
-        };
-        card.querySelector('[data-del]').onclick = () => {
-          showConfirm('Delete Workout?', `Remove "${w.name}" from your custom workouts?`, () => {
-            customWorkouts = customWorkouts.filter(c => c.id !== w.id);
-            saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
-            if (settings.activeWorkoutId === w.id) {
-              settings.activeWorkoutId = STANDARD_WORKOUTS[0].id;
-              loadActiveWorkoutIntoSession(true);
-            }
-            renderWorkoutLibrary();
-            showToast('Custom workout deleted');
-          });
-        };
-      }
-      return card;
-    }
-
-    function resetBuilderForm() {
-      editingWorkoutId = null;
-      builderSelected = [];
-      document.getElementById('builderFormTitle').textContent = 'Create Custom Workout';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
-      document.getElementById('builderNameInput').value = '';
-      document.getElementById('builderDescInput').value = '';
-      document.getElementById('builderDurationSelect').value = '20';
-      document.getElementById('builderRestSelect').value = '90';
-    }
-
-    function renderBuilderSelected() {
-      document.getElementById('builderSelectedCount').textContent = builderSelected.length;
-      const el = document.getElementById('builderSelectedList');
-      el.innerHTML = '';
-      if (builderSelected.length === 0) {
-        el.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Tap <strong>+ Add</strong> on exercises below to build your giant set.</p>`;
-        return;
-      }
-
-      builderSelected.forEach((item, idx) => {
-        const meta = getExerciseById(item.id);
-        if (!meta) return;
-        const pInfo = POSTURE_META[meta.posture] || POSTURE_META.standing;
-        const row = document.createElement('div');
-        row.className = 'bg-slate-900 rounded-xl p-2.5 border border-slate-800 space-y-2';
-        row.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <p class="text-xs font-bold text-white truncate">${idx + 1}. ${meta.name}</p>
-              <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${pInfo.cls}">${pInfo.label}</span>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-up="${idx}" class="w-6 h-6 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">↑</button>
-              <button type="button" data-dn="${idx}" class="w-6 h-6 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">↓</button>
-              <button type="button" data-rm="${idx}" class="w-6 h-6 rounded bg-red-500/15 text-red-400 hover:bg-red-500/25 text-xs">✕</button>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 text-[11px] text-slate-400">
-            <span>Reps:</span>
-            <input type="number" min="1" max="100" value="${item.min}" data-min="${idx}" class="w-12 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-white text-center font-bold" />
-            <span>to</span>
-            <input type="number" min="1" max="100" value="${item.max}" data-max="${idx}" class="w-12 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-white text-center font-bold" />
-            <span>${meta.unit}</span>
-          </div>
-        `;
-        el.appendChild(row);
-      });
-
-      el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
-        const i = Number(b.dataset.up);
-        if (i > 0) { [builderSelected[i - 1], builderSelected[i]] = [builderSelected[i], builderSelected[i - 1]]; renderBuilderSelected(); }
-      });
-      el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => {
-        const i = Number(b.dataset.dn);
-        if (i < builderSelected.length - 1) { [builderSelected[i + 1], builderSelected[i]] = [builderSelected[i], builderSelected[i + 1]]; renderBuilderSelected(); }
-      });
-      el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
-        builderSelected.splice(Number(b.dataset.rm), 1);
-        renderBuilderSelected();
-      });
-      el.querySelectorAll('[data-min]').forEach(inp => inp.onchange = () => {
-        builderSelected[Number(inp.dataset.min)].min = Math.max(1, parseInt(inp.value) || 1);
-      });
-      el.querySelectorAll('[data-max]').forEach(inp => inp.onchange = () => {
-        builderSelected[Number(inp.dataset.max)].max = Math.max(1, parseInt(inp.value) || 1);
-      });
-    }
-
-    function renderExercisePool() {
-      const chips = document.getElementById('poolFilterChips');
-      chips.innerHTML = '';
-      MUSCLE_GROUPS.forEach(m => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const active = activePoolFilter === m;
-        btn.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${
-          active ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-        }`;
-        btn.textContent = m;
-        btn.onclick = () => { activePoolFilter = m; renderExercisePool(); };
-        chips.appendChild(btn);
-      });
-
-      const list = document.getElementById('exercisePoolList');
-      list.innerHTML = '';
-      const filtered = activePoolFilter === 'All'
-        ? EXERCISE_POOL
-        : EXERCISE_POOL.filter(e => e.muscle === activePoolFilter);
-
-      filtered.forEach(e => {
-        const pInfo = POSTURE_META[e.posture] || POSTURE_META.standing;
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 bg-slate-900/70 rounded-xl p-2.5 border border-slate-800';
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <p class="text-xs font-bold text-white truncate">${e.name}</p>
-              <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${pInfo.cls}">${pInfo.label}</span>
-            </div>
-            <p class="text-[10px] text-slate-400 mt-0.5">${e.muscle} • ${e.min}–${e.max} ${e.unit}</p>
-          </div>
-          <button type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30">
-            + Add
-          </button>
-        `;
-        row.querySelector('button').onclick = () => {
-          builderSelected.push({ id: e.id, min: e.min, max: e.max });
-          renderBuilderSelected();
-          showToast(`Added ${e.name}`);
-        };
-        list.appendChild(row);
-      });
-    }
-
-    // =========================================================================
-    // 9. HISTORY, CHART & BACKUP
-    // =========================================================================
-    function renderHistoryFilter() {
-      const sel = document.getElementById('historyFilterSelect');
-      const prev = sel.value || 'ALL';
-      sel.innerHTML = `<option value="ALL">All Workouts</option>`;
-      getAllWorkouts().forEach(w => {
-        const opt = document.createElement('option');
-        opt.value = w.id;
-        opt.textContent = `${w.isStandard ? '' : '★ '}${w.name}`;
-        sel.appendChild(opt);
-      });
-      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
-    }
-
-    function renderHistory() {
-      renderHistoryFilter();
-      const filterId = document.getElementById('historyFilterSelect').value;
-      const filtered = filterId === 'ALL' ? historyData : historyData.filter(h => h.workoutId === filterId);
-
-      const total = filtered.length;
-      const topW = filtered.reduce((m, s) => Math.max(m, Number(s.weight || 0)), 0);
-      const avgR = total ? (filtered.reduce((a, s) => a + Number(s.rounds || 0), 0) / total).toFixed(1) : '0';
-      const lastStr = total ? new Date(filtered[0].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—';
-
-      document.getElementById('statTotalSessions').textContent = total;
-      document.getElementById('statTopWeight').textContent = `${topW} kg`;
-      document.getElementById('statAvgRounds').textContent = avgR;
-      document.getElementById('statLastSession').textContent = lastStr;
-
-      renderChart(filtered);
-
-      const list = document.getElementById('historyList');
-      list.innerHTML = '';
-      if (filtered.length === 0) {
-        list.innerHTML = `<div class="bg-[#111827] rounded-2xl p-6 border border-slate-800 text-center text-xs text-slate-400">No logged sessions for this filter yet.</div>`;
-        return;
-      }
-
-      filtered.forEach(s => {
-        const d = new Date(s.date);
-        const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const actualSec = Number(s.elapsedSec || 0);
-        const plannedSec = Number(s.targetDurationSec || 0);
-        let timeBadgeHtml = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 tabular-nums">${formatTime(actualSec)}</span>`;
-        if (plannedSec > 0) {
-          if (actualSec > plannedSec) {
-            const ot = actualSec - plannedSec;
-            timeBadgeHtml = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">${formatTime(actualSec)} (+${formatTime(ot)} OT)</span>`;
-          } else {
-            timeBadgeHtml = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 tabular-nums">${formatTime(actualSec)} / ${formatTime(plannedSec)}</span>`;
+        restInterval = setInterval(() => {
+          restTimeLeft--;
+          renderRestTimer();
+          if (restTimeLeft > 0 && restTimeLeft <= 5) {
+            playBeep('countdown', restTimeLeft);
           }
+          if (restTimeLeft <= 0) {
+            stopRestTimer(true);
+            playBeep('restEnd');
+            showToast('Rest over — hit the next round!');
+          }
+        }, 1000);
+      }
+
+      function renderRestTimer() {
+        document.getElementById('restTimerDisplay').textContent = formatTime(restTimeLeft);
+        const pct = (restTimeLeft / Math.max(1, restTotalDuration)) * 100;
+        document.getElementById('restProgressBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      }
+
+      function stopRestTimer(refocus = false) {
+        if (restInterval) clearInterval(restInterval);
+        restInterval = null;
+        document.getElementById('restBar').classList.add('hidden');
+        if (refocus && isSessionRunning) {
+          enterFocusMode();
         }
+      }
+
+      function completeCurrentRound() {
+        roundsCompleted++;
+        Object.keys(checkedExercises).forEach(k => { checkedExercises[k] = false; });
+        persistCurrentWorkoutState();
+        renderSessionTimer();
+        exitFocusMode(document.getElementById('restBar'));
+        startRestTimer(activeRestDuration);
+        playBeep('short');
+        showToast(`Round ${roundsCompleted} complete! Rest started.`);
+      }
+
+      // =======================================================================
+      // 8. WORKOUTS LIBRARY & CUSTOM BUILDER
+      // =======================================================================
+      function switchBuilderSubTab(mode) {
+        const isLib = mode === 'library';
+        document.getElementById('builderLibraryView').classList.toggle('hidden', !isLib);
+        document.getElementById('builderCreateView').classList.toggle('hidden', isLib);
+        document.getElementById('subTabLibraryBtn').className = isLib
+          ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+          : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
+        document.getElementById('subTabCreateBtn').className = !isLib
+          ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+          : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
+
+        if (isLib) renderWorkoutLibrary();
+        else { renderBuilderSelected(); renderExercisePool(); }
+      }
+
+      function renderWorkoutLibrary() {
+        const custEl = document.getElementById('customWorkoutsList');
+        const stdEl = document.getElementById('standardWorkoutsList');
+        if (!custEl || !stdEl) return;
+
+        custEl.innerHTML = '';
+        if (customWorkouts.length === 0) {
+          custEl.innerHTML = `<div class="bg-[#111827] rounded-2xl p-4 border border-dashed border-slate-700 text-center text-xs text-slate-400">No custom workouts yet. Tap <strong>+ Build Custom</strong> above to design your own!</div>`;
+        } else {
+          customWorkouts.forEach(w => custEl.appendChild(createLibraryCard(w, true)));
+        }
+
+        stdEl.innerHTML = '';
+        STANDARD_WORKOUTS.forEach(w => stdEl.appendChild(createLibraryCard(w, false)));
+      }
+
+      function createLibraryCard(w, isCustom) {
+        const isActive = w.id === settings.activeWorkoutId;
         const card = document.createElement('div');
-        card.className = 'bg-[#111827] rounded-2xl p-3.5 border border-slate-800 space-y-2';
+        card.className = `rounded-2xl p-3.5 border transition cursor-pointer ${
+          isActive ? 'bg-amber-500/10 border-amber-500/50' : 'bg-[#111827] border-slate-800 hover:border-slate-600'
+        }`;
+        const sessionsCount = historyData.filter(h => h.workoutId === w.id).length;
+
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="text-sm font-extrabold text-white">${s.workoutName || 'KB Giant Set'}</p>
-              <p class="text-[11px] text-slate-400 mt-0.5">${dateStr}</p>
-              <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">${s.weight} kg</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${s.rounds} Round${s.rounds === 1 ? '' : 's'}</span>
-                ${timeBadgeHtml}
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-white">${isCustom ? '★ ' : ''}${w.name}</p>
+              <p class="text-xs text-slate-400 mt-0.5">${w.description || ''}</p>
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.exercises.length} moves</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.durationMin || 20} min</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.defaultRest || 90}s rest</span>
+                ${sessionsCount ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${sessionsCount} logged</span>` : ''}
               </div>
             </div>
-            <button type="button" data-del="${s.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <button type="button" data-use="${w.id}"
+              class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${
+                isActive ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
+              }">
+              ${isActive ? 'Active' : 'Select'}
             </button>
           </div>
-          ${s.note ? `<p class="text-xs text-slate-300 bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-800">${s.note}</p>` : ''}
+          <div class="flex items-center gap-3 mt-3 pt-2.5 border-t border-slate-800/80">
+            <button type="button" data-dup="${w.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400">Duplicate</button>
+            ${isCustom ? `
+              <button type="button" data-edit="${w.id}" class="text-[11px] font-bold text-slate-400 hover:text-white">Edit</button>
+              <button type="button" data-del="${w.id}" class="text-[11px] font-bold text-red-400 hover:text-red-300 ml-auto">Delete</button>
+            ` : ''}
+          </div>
         `;
-        card.querySelector('[data-del]').onclick = () => {
-          showConfirm('Delete Session?', 'Remove this session from your progress log?', () => {
-            historyData = historyData.filter(item => item.id !== s.id);
-            saveJSON(STORAGE_KEYS.HISTORY, historyData);
-            renderHistory();
-            renderWizard(getActiveWorkout());
-            showToast('Session deleted');
-          });
+
+        const selectThis = () => {
+          settings.activeWorkoutId = w.id;
+          loadActiveWorkoutIntoSession(true);
+          switchTab('workout');
+          showToast(`Loaded: ${w.name}`);
         };
-        list.appendChild(card);
-      });
-    }
 
-    function renderChart(filtered) {
-      const canvas = document.getElementById('progressChart');
-      const empty = document.getElementById('chartEmptyMsg');
-      if (progressChart) { progressChart.destroy(); progressChart = null; }
-      if (filtered.length === 0 || typeof Chart === 'undefined') {
-        canvas.classList.add('hidden');
-        empty.classList.remove('hidden');
-        if (typeof Chart === 'undefined') empty.textContent = 'Chart unavailable offline (history still saved locally).';
-        return;
+        card.onclick = (e) => {
+          if (e.target.closest('[data-dup], [data-edit], [data-del]')) return;
+          selectThis();
+        };
+        card.querySelector('[data-use]').onclick = (e) => {
+          e.stopPropagation();
+          selectThis();
+        };
+        card.querySelector('[data-dup]').onclick = (e) => {
+          e.stopPropagation();
+          const copy = {
+            ...JSON.parse(JSON.stringify(w)),
+            id: 'cust_' + Date.now(),
+            isStandard: false,
+            name: `${w.name} (Copy)`,
+          };
+          customWorkouts.unshift(copy);
+          safeWriteJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+          renderWorkoutLibrary();
+          renderWorkoutDropdown();
+          showToast('Workout duplicated!');
+        };
+        if (isCustom) {
+          card.querySelector('[data-edit]').onclick = (e) => {
+            e.stopPropagation();
+            editingWorkoutId = w.id;
+            document.getElementById('builderFormTitle').textContent = 'Edit Custom Workout';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            document.getElementById('builderNameInput').value = w.name;
+            document.getElementById('builderDescInput').value = w.description || '';
+            document.getElementById('builderDurationSelect').value = String(w.durationMin || 20);
+            document.getElementById('builderRestSelect').value = String(w.defaultRest || 90);
+            builderSelected = JSON.parse(JSON.stringify(w.exercises));
+            switchBuilderSubTab('create');
+          };
+          card.querySelector('[data-del]').onclick = (e) => {
+            e.stopPropagation();
+            showConfirm('Delete Workout?', `Remove "${w.name}" from your custom workouts?`, () => {
+              customWorkouts = customWorkouts.filter(c => c.id !== w.id);
+              safeWriteJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+              if (settings.activeWorkoutId === w.id) {
+                settings.activeWorkoutId = STANDARD_WORKOUTS[0].id;
+                loadActiveWorkoutIntoSession(true);
+              }
+              renderWorkoutLibrary();
+              showToast('Custom workout deleted');
+            });
+          };
+        }
+        return card;
       }
-      canvas.classList.remove('hidden');
-      empty.classList.add('hidden');
 
-      const ordered = [...filtered].reverse().slice(-15);
-      const labels = ordered.map(s => new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-      const values = ordered.map(s => (chartMode === 'rounds' ? s.rounds : s.weight));
-      const color = chartMode === 'rounds' ? '#10b981' : '#f59e0b';
+      function resetBuilderForm() {
+        editingWorkoutId = null;
+        builderSelected = [];
+        document.getElementById('builderFormTitle').textContent = 'Create Custom Workout';
+        document.getElementById('cancelEditBtn').classList.add('hidden');
+        document.getElementById('builderNameInput').value = '';
+        document.getElementById('builderDescInput').value = '';
+        document.getElementById('builderDurationSelect').value = '20';
+        document.getElementById('builderRestSelect').value = '90';
+      }
 
-      progressChart = new Chart(canvas.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: chartMode === 'rounds' ? 'Rounds' : 'Weight (kg)',
-            data: values,
-            borderColor: color,
-            backgroundColor: chartMode === 'rounds' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
-            borderWidth: 2.5,
-            pointRadius: 4,
-            pointBackgroundColor: color,
-            fill: true,
-            tension: 0.3,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1, titleColor: '#f8fafc', bodyColor: color },
+      function renderBuilderSelected() {
+        document.getElementById('builderSelectedCount').textContent = builderSelected.length;
+        const el = document.getElementById('builderSelectedList');
+        el.innerHTML = '';
+        if (builderSelected.length === 0) {
+          el.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Tap <strong>+ Add</strong> on exercises below to build your giant set.</p>`;
+          return;
+        }
+
+        builderSelected.forEach((item, idx) => {
+          const meta = getExerciseById(item.id);
+          if (!meta) return;
+          const pInfo = POSTURE_META[meta.posture] || POSTURE_META.standing;
+          const row = document.createElement('div');
+          row.className = 'bg-slate-900 rounded-xl p-2.5 border border-slate-800 space-y-2';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <p class="text-xs font-bold text-white truncate">${idx + 1}. ${meta.name}</p>
+                <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${pInfo.cls}">${pInfo.label}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-up="${idx}" class="w-6 h-6 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">↑</button>
+                <button type="button" data-dn="${idx}" class="w-6 h-6 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">↓</button>
+                <button type="button" data-rm="${idx}" class="w-6 h-6 rounded bg-red-500/15 text-red-400 hover:bg-red-500/25 text-xs">✕</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span>Reps:</span>
+              <input type="number" min="1" max="100" value="${item.min}" data-min="${idx}" class="w-12 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-white text-center font-bold" />
+              <span>to</span>
+              <input type="number" min="1" max="100" value="${item.max}" data-max="${idx}" class="w-12 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-white text-center font-bold" />
+              <span>${getUnitLabel(meta)}</span>
+            </div>
+          `;
+          el.appendChild(row);
+        });
+
+        el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
+          const i = Number(b.dataset.up);
+          if (i > 0) { [builderSelected[i - 1], builderSelected[i]] = [builderSelected[i], builderSelected[i - 1]]; renderBuilderSelected(); }
+        });
+        el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => {
+          const i = Number(b.dataset.dn);
+          if (i < builderSelected.length - 1) { [builderSelected[i + 1], builderSelected[i]] = [builderSelected[i], builderSelected[i + 1]]; renderBuilderSelected(); }
+        });
+        el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+          builderSelected.splice(Number(b.dataset.rm), 1);
+          renderBuilderSelected();
+        });
+        el.querySelectorAll('[data-min]').forEach(inp => inp.onchange = () => {
+          builderSelected[Number(inp.dataset.min)].min = Math.max(1, parseInt(inp.value, 10) || 1);
+        });
+        el.querySelectorAll('[data-max]').forEach(inp => inp.onchange = () => {
+          builderSelected[Number(inp.dataset.max)].max = Math.max(1, parseInt(inp.value, 10) || 1);
+        });
+      }
+
+      function renderExercisePool() {
+        const chips = document.getElementById('poolFilterChips');
+        chips.innerHTML = '';
+        MUSCLE_GROUPS.forEach(m => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${
+            activePoolFilter === m ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+          }`;
+          btn.textContent = m;
+          btn.onclick = () => { activePoolFilter = m; renderExercisePool(); };
+          chips.appendChild(btn);
+        });
+
+        const list = document.getElementById('exercisePoolList');
+        list.innerHTML = '';
+        const filtered = activePoolFilter === 'All'
+          ? EXERCISE_POOL
+          : EXERCISE_POOL.filter(e => e.muscleGroup === activePoolFilter);
+
+        filtered.forEach(e => {
+          const pInfo = POSTURE_META[e.posture] || POSTURE_META.standing;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-slate-900/70 rounded-xl p-2.5 border border-slate-800';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs font-bold text-white truncate">${e.name}</p>
+                <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${pInfo.cls}">${pInfo.label}</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-0.5">${e.muscleGroup} • ${e.defaultMinReps}–${e.defaultMaxReps} ${getUnitLabel(e)}</p>
+            </div>
+            <button type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30">
+              + Add
+            </button>
+          `;
+          row.querySelector('button').onclick = () => {
+            builderSelected.push({ id: e.id, min: e.defaultMinReps, max: e.defaultMaxReps });
+            renderBuilderSelected();
+            showToast(`Added ${e.name}`);
+          };
+          list.appendChild(row);
+        });
+      }
+
+      // =======================================================================
+      // 9. HISTORY & CHART
+      // =======================================================================
+      function renderHistoryFilter() {
+        const sel = document.getElementById('historyFilterSelect');
+        if (!sel) return;
+        const prev = sel.value || 'ALL';
+        sel.innerHTML = `<option value="ALL">All Workouts</option>`;
+        getAllWorkouts().forEach(w => {
+          const opt = document.createElement('option');
+          opt.value = w.id;
+          opt.textContent = `${w.isStandard ? '' : '★ '}${w.name}`;
+          sel.appendChild(opt);
+        });
+        sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
+      }
+
+      function renderHistory() {
+        renderHistoryFilter();
+        const filterId = document.getElementById('historyFilterSelect').value;
+        const filtered = filterId === 'ALL' ? historyData : historyData.filter(h => h.workoutId === filterId);
+
+        const total = filtered.length;
+        const topW = filtered.reduce((m, s) => Math.max(m, Number(s.weightKg || 0)), 0);
+        const avgR = total ? (filtered.reduce((a, s) => a + Number(s.rounds || 0), 0) / total).toFixed(1) : '0';
+        const lastStr = total ? new Date(filtered[0].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—';
+
+        document.getElementById('statTotalSessions').textContent = total;
+        document.getElementById('statTopWeight').textContent = `${topW} kg`;
+        document.getElementById('statAvgRounds').textContent = avgR;
+        document.getElementById('statLastSession').textContent = lastStr;
+
+        renderChart(filtered);
+
+        const list = document.getElementById('historyList');
+        list.innerHTML = '';
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="bg-[#111827] rounded-2xl p-6 border border-slate-800 text-center text-xs text-slate-400">No logged sessions yet.</div>`;
+          return;
+        }
+
+        filtered.forEach(s => {
+          const d = new Date(s.date);
+          const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+          const actualSec = Number(s.elapsedSec || 0);
+          const plannedSec = Number(s.targetDurationSec || 0);
+          const otSec = Number(s.overtimeSec || Math.max(0, actualSec - plannedSec));
+
+          let timeBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 tabular-nums">${formatTime(actualSec)}</span>`;
+          if (plannedSec > 0) {
+            if (otSec > 0) {
+              timeBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">${formatTime(actualSec)} (+${formatTime(otSec)} OT)</span>`;
+            } else {
+              timeBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 tabular-nums">${formatTime(actualSec)} / ${formatTime(plannedSec)}</span>`;
+            }
+          }
+
+          const card = document.createElement('div');
+          card.className = 'bg-[#111827] rounded-2xl p-3.5 border border-slate-800 space-y-2';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-sm font-extrabold text-white">${s.workoutName || 'KB Giant Set'}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${dateStr}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">${s.weightKg || 16} kg</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${s.rounds || 0} Round${s.rounds === 1 ? '' : 's'}</span>
+                  ${timeBadge}
+                </div>
+              </div>
+              <button type="button" data-del="${s.id}" aria-label="Delete session" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              </button>
+            </div>
+            ${s.note ? `<p class="text-xs text-slate-300 bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-800">${s.note}</p>` : ''}
+          `;
+          card.querySelector('[data-del]').onclick = () => {
+            showConfirm('Delete Session?', 'Remove this session from your progress log?', () => {
+              historyData = historyData.filter(item => item.id !== s.id);
+              safeWriteJSON(STORAGE_KEYS.HISTORY, historyData);
+              renderHistory();
+              renderWizard();
+              showToast('Session deleted');
+            });
+          };
+          list.appendChild(card);
+        });
+      }
+
+      function renderChart(filtered) {
+        const canvas = document.getElementById('progressChart');
+        const empty = document.getElementById('chartEmptyMsg');
+        if (progressChart) { progressChart.destroy(); progressChart = null; }
+        if (filtered.length === 0 || typeof Chart === 'undefined') {
+          canvas.classList.add('hidden');
+          empty.classList.remove('hidden');
+          if (typeof Chart === 'undefined') empty.textContent = 'Chart unavailable offline (history still saved locally).';
+          return;
+        }
+        canvas.classList.remove('hidden');
+        empty.classList.add('hidden');
+
+        const ordered = [...filtered].reverse().slice(-15);
+        const labels = ordered.map(s => new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+        const values = ordered.map(s => (chartMode === 'rounds' ? Number(s.rounds || 0) : Number(s.weightKg || 0)));
+        const color = chartMode === 'rounds' ? '#10b981' : '#f59e0b';
+
+        progressChart = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: chartMode === 'rounds' ? 'Rounds' : 'Weight (kg)',
+              data: values,
+              borderColor: color,
+              backgroundColor: chartMode === 'rounds' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointBackgroundColor: color,
+              fill: true,
+              tension: 0.3,
+            }],
           },
-          scales: {
-            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
-            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', font: { size: 10 }, precision: 0 } },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1, titleColor: '#f8fafc', bodyColor: color },
+            },
+            scales: {
+              x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+              y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', font: { size: 10 }, precision: 0 } },
+            },
           },
-        },
-      });
-    }
+        });
+      }
 
-    // =========================================================================
-    // 10. NAVIGATION & INIT
-    // =========================================================================
-    function switchTab(tabName) {
-      ['workout', 'builder', 'history'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('text-amber-400', active);
-        btn.classList.toggle('text-slate-400', !active);
-      });
-      if (tabName !== 'workout') {
-        document.getElementById('focusModePill').classList.add('hidden');
-      } else {
+      // =======================================================================
+      // 10. NAVIGATION & EVENT BINDING
+      // =======================================================================
+      function switchTab(tabName) {
+        ['workout', 'builder', 'history'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-amber-400', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
         updateFocusPill();
+        if (tabName === 'builder') renderWorkoutLibrary();
+        if (tabName === 'history') renderHistory();
       }
-      if (tabName === 'builder') renderWorkoutLibrary();
-      if (tabName === 'history') renderHistory();
-    }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.nav-btn').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
-      document.getElementById('goToBuilderQuickBtn').onclick = () => switchTab('builder');
+      function bindEvents() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.onclick = () => switchTab(btn.dataset.tab);
+        });
+        document.getElementById('goToBuilderQuickBtn').onclick = () => switchTab('builder');
 
-      // Focus Mode Floating Pill Toggle
-      document.getElementById('focusModePill').onclick = () => {
-        if (isFocusMode) exitFocusMode(document.getElementById('sessionTimerCard'));
-        else enterFocusMode();
-      };
-
-      // Builder sub-tabs
-      document.getElementById('subTabLibraryBtn').onclick = () => switchBuilderSubTab('library');
-      document.getElementById('subTabCreateBtn').onclick = () => switchBuilderSubTab('create');
-      document.getElementById('cancelEditBtn').onclick = () => { resetBuilderForm(); switchBuilderSubTab('library'); };
-
-      // Auto-Order for Flow button
-      document.getElementById('autoOrderBtn').onclick = () => {
-        if (builderSelected.length <= 1) return showToast('Add at least 2 exercises to auto-order');
-        builderSelected = autoOrderExercises(builderSelected);
-        renderBuilderSelected();
-        showToast('Reordered for smooth posture flow!');
-      };
-
-      // Save Custom Workout
-      document.getElementById('saveCustomWorkoutBtn').onclick = () => {
-        const name = document.getElementById('builderNameInput').value.trim();
-        if (!name) return showToast('Please enter a workout name');
-        if (builderSelected.length === 0) return showToast('Add at least 1 exercise');
-
-        const wObj = {
-          id: editingWorkoutId || ('cust_' + Date.now()),
-          isStandard: false,
-          name,
-          description: document.getElementById('builderDescInput').value.trim(),
-          durationMin: Number(document.getElementById('builderDurationSelect').value) || 20,
-          defaultRest: Number(document.getElementById('builderRestSelect').value) || 90,
-          exercises: JSON.parse(JSON.stringify(builderSelected)),
+        document.getElementById('activeWorkoutSelect').onchange = (e) => {
+          settings.activeWorkoutId = e.target.value;
+          loadActiveWorkoutIntoSession(true);
+          showToast(`Loaded: ${getActiveWorkout().name}`);
         };
 
-        if (editingWorkoutId) customWorkouts = customWorkouts.map(c => (c.id === editingWorkoutId ? wObj : c));
-        else customWorkouts.unshift(wObj);
-        saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
-        settings.activeWorkoutId = wObj.id;
-        resetBuilderForm();
-        loadActiveWorkoutIntoSession(true);
-        switchBuilderSubTab('library');
-        showToast('Custom workout saved!');
-      };
-
-      document.getElementById('activeWorkoutSelect').onchange = (e) => {
-        settings.activeWorkoutId = e.target.value;
-        loadActiveWorkoutIntoSession(true);
-        showToast(`Switched to ${getActiveWorkout().name}`);
-      };
-
-      const syncSoundIcon = () => {
-        document.getElementById('soundOnIcon').classList.toggle('hidden', !settings.soundEnabled);
-        document.getElementById('soundOffIcon').classList.toggle('hidden', settings.soundEnabled);
-      };
-      syncSoundIcon();
-      document.getElementById('soundToggleBtn').onclick = () => {
-        unlockAudio();
-        settings.soundEnabled = !settings.soundEnabled;
-        saveJSON(STORAGE_KEYS.SETTINGS, settings);
-        syncSoundIcon();
-        showToast(settings.soundEnabled ? 'Audio beeps ON' : 'Audio beeps OFF');
-        if (settings.soundEnabled) playBeep('short');
-      };
-
-      document.getElementById('weightDecBtn').onclick = () => {
-        currentWeight = Math.max(2, currentWeight - 2);
-        persistCurrentWorkoutState();
-        renderWeightControls();
-      };
-      document.getElementById('weightIncBtn').onclick = () => {
-        currentWeight = Math.min(100, currentWeight + 2);
-        persistCurrentWorkoutState();
-        renderWeightControls();
-      };
-
-      document.getElementById('durDecBtn').onclick = () => {
-        setWorkoutDurationMin(Math.round(sessionDurationSec / 60) - 1);
-      };
-      document.getElementById('durIncBtn').onclick = () => {
-        setWorkoutDurationMin(Math.round(sessionDurationSec / 60) + 1);
-      };
-
-      // Timers & Round Actions
-      document.getElementById('timerStartPauseBtn').onclick = toggleSessionTimer;
-      document.getElementById('timerResetBtn').onclick = () => loadActiveWorkoutIntoSession(true);
-      document.getElementById('logRoundBtn').onclick = completeCurrentRound;
-      document.getElementById('completeRoundBottomBtn').onclick = completeCurrentRound;
-      document.getElementById('openRestBtn').onclick = () => {
-        exitFocusMode(document.getElementById('restBar'));
-        startRestTimer(getActiveWorkout().defaultRest || 90);
-      };
-      document.getElementById('restAdd15Btn').onclick = () => {
-        restTimeLeft += 15;
-        restTotalDuration += 15;
-        renderRestTimer();
-      };
-      document.getElementById('restSkipBtn').onclick = () => {
-        stopRestTimer(true);
-        showToast('Rest skipped — next round!');
-      };
-
-      document.getElementById('resetChecksBtn').onclick = () => {
-        Object.keys(checkedExercises).forEach(k => checkedExercises[k] = false);
-        activeFocusId = getFirstUncompletedId();
-        renderExerciseList();
-      };
-
-      document.getElementById('finishSaveBtn').onclick = () => {
-        const w = getActiveWorkout();
-        const entry = {
-          id: Date.now(),
-          workoutId: w.id,
-          workoutName: w.name,
-          date: new Date().toISOString(),
-          weight: Number(currentWeight),
-          rounds: roundsCompleted,
-          elapsedSec: sessionElapsedSec,
-          targetDurationSec: sessionDurationSec,
-          overtimeSec: Math.max(0, sessionElapsedSec - sessionDurationSec),
-          reps: { ...currentReps },
-          targets: { ...currentTargets },
-          note: document.getElementById('sessionNotes').value.trim(),
+        document.getElementById('soundToggleBtn').onclick = () => {
+          unlockAudio();
+          settings.soundEnabled = !settings.soundEnabled;
+          safeWriteJSON(STORAGE_KEYS.SETTINGS, settings);
+          syncSoundIcon();
+          showToast(settings.soundEnabled ? 'Audio beeps ON' : 'Audio beeps OFF');
+          if (settings.soundEnabled) playBeep('short');
         };
-        historyData.unshift(entry);
-        saveJSON(STORAGE_KEYS.HISTORY, historyData);
-        persistCurrentWorkoutState();
-        document.getElementById('sessionNotes').value = '';
-        playBeep('sessionEnd');
-        exitFocusMode();
-        showToast('Session saved!');
-        renderWizard(w);
-        switchTab('history');
-      };
 
-      document.getElementById('historyFilterSelect').onchange = () => renderHistory();
-      document.getElementById('chartRoundsBtn').onclick = () => {
-        chartMode = 'rounds';
-        document.getElementById('chartRoundsBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950';
-        document.getElementById('chartWeightBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
-        renderHistory();
-      };
-      document.getElementById('chartWeightBtn').onclick = () => {
-        chartMode = 'weight';
-        document.getElementById('chartWeightBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950';
-        document.getElementById('chartRoundsBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
-        renderHistory();
-      };
+        // Duration Controls
+        document.getElementById('durDecBtn').onclick = () => setWorkoutDurationMin(Math.round(sessionDurationSec / 60) - 1);
+        document.getElementById('durIncBtn').onclick = () => setWorkoutDurationMin(Math.round(sessionDurationSec / 60) + 1);
 
-      document.getElementById('exportDataBtn').onclick = () => {
-        const payload = { customWorkouts, historyData, settings, perWorkoutState };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `kb-giant-set-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Backup exported');
-      };
+        // Weight Controls
+        document.getElementById('weightDecBtn').onclick = () => {
+          currentWeightKg = Math.max(8, currentWeightKg - 2);
+          persistCurrentWorkoutState();
+          renderWeightControls();
+        };
+        document.getElementById('weightIncBtn').onclick = () => {
+          currentWeightKg = Math.min(40, currentWeightKg + 2);
+          persistCurrentWorkoutState();
+          renderWeightControls();
+        };
 
-      document.getElementById('importDataInput').onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const data = JSON.parse(reader.result);
-            if (Array.isArray(data.customWorkouts)) customWorkouts = data.customWorkouts;
-            if (Array.isArray(data.historyData)) historyData = data.historyData;
-            if (data.settings) settings = { ...settings, ...data.settings };
-            if (data.perWorkoutState) perWorkoutState = data.perWorkoutState;
-            saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
-            saveJSON(STORAGE_KEYS.HISTORY, historyData);
-            saveJSON(STORAGE_KEYS.SETTINGS, settings);
-            saveJSON(STORAGE_KEYS.PER_WORKOUT, perWorkoutState);
-            loadActiveWorkoutIntoSession(true);
-            renderHistory();
-            showToast('Backup imported successfully!');
-          } catch {
-            showToast('Invalid JSON backup file');
+        // Rest Presets & Controls
+        document.querySelectorAll('.rest-preset-btn').forEach(btn => {
+          btn.onclick = () => {
+            activeRestDuration = Number(btn.dataset.restPreset);
+            persistCurrentWorkoutState();
+            renderSessionTimer();
+            showToast(`Rest set to ${activeRestDuration}s`);
+          };
+        });
+        document.getElementById('openRestBtn').onclick = () => {
+          exitFocusMode(document.getElementById('restBar'));
+          startRestTimer(activeRestDuration);
+        };
+        document.getElementById('restResetBtn').onclick = () => {
+          startRestTimer(activeRestDuration);
+        };
+        document.getElementById('restSkipBtn').onclick = () => {
+          stopRestTimer(true);
+          showToast('Rest skipped — next round!');
+        };
+
+        // Session Timer & Rounds
+        document.getElementById('timerStartPauseBtn').onclick = toggleSessionTimer;
+        document.getElementById('timerResetBtn').onclick = () => loadActiveWorkoutIntoSession(true);
+        document.getElementById('completeRoundBottomBtn').onclick = completeCurrentRound;
+        document.getElementById('resetChecksBtn').onclick = () => {
+          Object.keys(checkedExercises).forEach(k => { checkedExercises[k] = false; });
+          renderExerciseList();
+        };
+
+        // Focus Mode Controls
+        document.getElementById('focusModePill').onclick = () => {
+          if (isFocusMode) exitFocusMode(document.getElementById('sessionTimerCard'));
+          else enterFocusMode();
+        };
+        document.getElementById('focusOverviewBtn').onclick = () => exitFocusMode(document.getElementById('sessionTimerCard'));
+        document.getElementById('focusCueToggleBtn').onclick = () => {
+          document.getElementById('focusCueContent').classList.toggle('open');
+          document.getElementById('focusCueArrow').classList.toggle('rotate-180');
+        };
+        document.getElementById('focusRepDecBtn').onclick = () => {
+          if (!activeFocusId) return;
+          currentActuals[activeFocusId] = Math.max(0, (currentActuals[activeFocusId] || 0) - 1);
+          persistCurrentWorkoutState();
+          renderFocusOverlay(false);
+          renderExerciseList();
+        };
+        document.getElementById('focusRepIncBtn').onclick = () => {
+          if (!activeFocusId) return;
+          currentActuals[activeFocusId] = Math.min(100, (currentActuals[activeFocusId] || 0) + 1);
+          persistCurrentWorkoutState();
+          renderFocusOverlay(false);
+          renderExerciseList();
+        };
+        document.getElementById('focusCompleteBtn').onclick = () => {
+          if (!activeFocusId) return;
+          checkedExercises[activeFocusId] = true;
+          playBeep('short');
+          const nextId = getFirstUncompletedId();
+          if (nextId) {
+            activeFocusId = nextId;
+            renderFocusOverlay(true);
+            renderExerciseList();
+          } else {
+            completeCurrentRound();
           }
         };
-        reader.readAsText(file);
-        e.target.value = '';
-      };
 
-      document.getElementById('clearDataBtn').onclick = () => {
-        showConfirm('Clear All History?', 'This permanently deletes all logged workout sessions.', () => {
-          historyData = [];
-          saveJSON(STORAGE_KEYS.HISTORY, historyData);
+        // Finish & Save Session
+        document.getElementById('finishSaveBtn').onclick = () => {
+          const w = getActiveWorkout();
+          const exerciseLogs = w.exercises.map(item => ({
+            id: item.id,
+            targetReps: currentTargets[item.id] != null ? currentTargets[item.id] : item.min,
+            actualReps: currentActuals[item.id] != null ? currentActuals[item.id] : item.min,
+          }));
+          const entry = {
+            id: Date.now(),
+            workoutId: w.id,
+            workoutName: w.name,
+            date: new Date().toISOString(),
+            weightKg: Number(currentWeightKg),
+            rounds: roundsCompleted,
+            elapsedSec: sessionElapsedSec,
+            targetDurationSec: sessionDurationSec,
+            overtimeSec: Math.max(0, sessionElapsedSec - sessionDurationSec),
+            exercises: exerciseLogs,
+            note: document.getElementById('sessionNotes').value.trim(),
+          };
+          historyData.unshift(entry);
+          safeWriteJSON(STORAGE_KEYS.HISTORY, historyData);
+          persistCurrentWorkoutState();
+          document.getElementById('sessionNotes').value = '';
+          playBeep('sessionEnd');
+          exitFocusMode();
+          showToast('Session saved!');
+          renderWizard();
+          switchTab('history');
+        };
+
+        // Builder Controls
+        document.getElementById('subTabLibraryBtn').onclick = () => switchBuilderSubTab('library');
+        document.getElementById('subTabCreateBtn').onclick = () => switchBuilderSubTab('create');
+        document.getElementById('cancelEditBtn').onclick = () => { resetBuilderForm(); switchBuilderSubTab('library'); };
+        document.getElementById('autoOrderBtn').onclick = () => {
+          if (builderSelected.length <= 1) return showToast('Add at least 2 exercises first');
+          builderSelected = autoOrderExercises(builderSelected);
+          renderBuilderSelected();
+          showToast('Ordered smoothly: Floor → Overhead!');
+        };
+        document.getElementById('saveCustomWorkoutBtn').onclick = () => {
+          const name = document.getElementById('builderNameInput').value.trim();
+          if (!name) return showToast('Enter a workout name');
+          if (builderSelected.length === 0) return showToast('Add at least 1 exercise');
+          const wObj = {
+            id: editingWorkoutId || ('cust_' + Date.now()),
+            isStandard: false,
+            name,
+            description: document.getElementById('builderDescInput').value.trim(),
+            durationMin: Number(document.getElementById('builderDurationSelect').value) || 20,
+            defaultRest: Number(document.getElementById('builderRestSelect').value) || 90,
+            exercises: JSON.parse(JSON.stringify(builderSelected)),
+          };
+          if (editingWorkoutId) customWorkouts = customWorkouts.map(c => (c.id === editingWorkoutId ? wObj : c));
+          else customWorkouts.unshift(wObj);
+          safeWriteJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+          settings.activeWorkoutId = wObj.id;
+          resetBuilderForm();
+          loadActiveWorkoutIntoSession(true);
+          switchBuilderSubTab('library');
+          showToast('Custom workout saved!');
+        };
+
+        // Progress Tab Controls
+        document.getElementById('historyFilterSelect').onchange = () => renderHistory();
+        document.getElementById('chartRoundsBtn').onclick = () => {
+          chartMode = 'rounds';
+          document.getElementById('chartRoundsBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950';
+          document.getElementById('chartWeightBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
           renderHistory();
-          renderWizard(getActiveWorkout());
-          showToast('History cleared');
-        });
-      };
+        };
+        document.getElementById('chartWeightBtn').onclick = () => {
+          chartMode = 'weight';
+          document.getElementById('chartWeightBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950';
+          document.getElementById('chartRoundsBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
+          renderHistory();
+        };
+        document.getElementById('exportDataBtn').onclick = () => {
+          const payload = { customWorkouts, historyData, settings, perWorkoutState };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `kb-giant-set-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup exported');
+        };
+        document.getElementById('importDataInput').onchange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (Array.isArray(data.customWorkouts)) customWorkouts = data.customWorkouts;
+              if (Array.isArray(data.historyData)) historyData = data.historyData;
+              if (data.settings && typeof data.settings === 'object') settings = { ...settings, ...data.settings };
+              if (data.perWorkoutState && typeof data.perWorkoutState === 'object') perWorkoutState = data.perWorkoutState;
+              safeWriteJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+              safeWriteJSON(STORAGE_KEYS.HISTORY, historyData);
+              safeWriteJSON(STORAGE_KEYS.SETTINGS, settings);
+              safeWriteJSON(STORAGE_KEYS.PER_WORKOUT, perWorkoutState);
+              loadActiveWorkoutIntoSession(true);
+              renderHistory();
+              showToast('Backup imported!');
+            } catch {
+              showToast('Invalid JSON backup file');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        };
+        document.getElementById('clearDataBtn').onclick = () => {
+          showConfirm('Clear All History?', 'This permanently deletes all logged workout sessions.', () => {
+            historyData = [];
+            safeWriteJSON(STORAGE_KEYS.HISTORY, historyData);
+            renderHistory();
+            renderWizard();
+            showToast('History cleared');
+          });
+        };
+      }
 
-      loadActiveWorkoutIntoSession(true);
-    });
+      // =======================================================================
+      // 11. SAFE INITIALIZATION
+      // =======================================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        syncSoundIcon();
+        bindEvents();
+        loadActiveWorkoutIntoSession(true);
+        renderWorkoutLibrary();
+        renderHistory();
+      });
+    })();
   </script>
 </body>
 </html>
