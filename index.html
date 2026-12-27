@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -6,7 +7,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Kettlebell Workout Tracker</title>
+  <title>KB Giant Set — Kettlebell Workout Tracker & Builder</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
@@ -117,8 +118,8 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base font-extrabold tracking-tight leading-none text-white">Kettlebell Workout Tracker</h1>
-          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Single-Bell Strength Builder</p>
+          <h1 class="text-base font-extrabold tracking-tight leading-none text-white">KB Giant Set</h1>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Single-Bell Strength &amp; Builder</p>
         </div>
       </div>
 
@@ -598,7 +599,7 @@
     // =========================================================================
     const STANDARD_WORKOUTS = [
       {
-        id: 'std_full_chest_arms',
+        id: 'full-body-chest-arms',
         isStandard: true,
         name: 'Full-Body Chest & Arm Bias',
         description: 'Smooth Floor → Hinge → Standing → Overhead flow hitting chest & arms hard.',
@@ -685,70 +686,262 @@
     ];
 
     // =========================================================================
-    // 3. STATE & STORAGE
+    // 3. STATE & DEFENSIVE STORAGE
     // =========================================================================
     const STORAGE_KEYS = {
+      CUSTOM_WORKOUTS: 'kb_gs_custom_workouts_v3',
+      HISTORY: 'kb_gs_history_v3',
+      SETTINGS: 'kb_gs_settings_v3',
+      PER_WORKOUT: 'kb_gs_per_workout_state_v3',
+    };
+
+    const LEGACY_KEYS = {
       CUSTOM_WORKOUTS: 'kb_gs_custom_workouts_v2',
       HISTORY: 'kb_gs_history_v2',
       SETTINGS: 'kb_gs_settings_v2',
       PER_WORKOUT: 'kb_gs_per_workout_state_v2',
     };
 
-    let customWorkouts = loadJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, []);
-    let historyData = loadJSON(STORAGE_KEYS.HISTORY, []);
-    let settings = loadJSON(STORAGE_KEYS.SETTINGS, {
-      activeWorkoutId: 'std_full_chest_arms',
-      soundEnabled: true,
-    });
-    let perWorkoutState = loadJSON(STORAGE_KEYS.PER_WORKOUT, {});
-
-    // Live Session Runtime State
-    let sessionDurationSec = 20 * 60;
-    let sessionTimeLeft = sessionDurationSec;
-    let sessionElapsedSec = 0;
-    let isOvertime = false;
-    let sessionInterval = null;
-    let isSessionRunning = false;
-    let roundsCompleted = 0;
-    let restTimeLeft = 90;
-    let restTotalDuration = 90;
-    let restInterval = null;
-    let checkedExercises = {};
-    let currentWeight = 16;
-    let currentReps = {};
-    let currentTargets = {};
-
-    // Focus Mode State
-    let isFocusMode = false;
-    let activeFocusId = null;
-
-    // Builder State
-    let editingWorkoutId = null;
-    let builderSelected = [];
-    let activePoolFilter = 'All';
-
-    // History Chart State
-    let progressChart = null;
-    let chartMode = 'rounds';
-    let audioCtx = null;
+    function safeLoadJSON(key, legacyKey, fallback) {
+      try {
+        let raw = localStorage.getItem(key);
+        if (!raw && legacyKey) raw = localStorage.getItem(legacyKey);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed !== null && parsed !== undefined ? parsed : fallback;
+      } catch (e) {
+        console.warn('localStorage parse error for', key, e);
+        return fallback;
+      }
+    }
 
     function loadJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch { return fallback; }
+      return safeLoadJSON(key, null, fallback);
     }
+
     function saveJSON(key, value) {
       try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.error(e); }
     }
+
+    // Load and validate stored arrays/objects
+    let rawCustom = safeLoadJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, LEGACY_KEYS.CUSTOM_WORKOUTS, []);
+    let customWorkouts = Array.isArray(rawCustom)
+      ? rawCustom.filter(w => w && typeof w === 'object' && w.id && w.name && Array.isArray(w.exercises))
+      : [];
+
+    let rawHistory = safeLoadJSON(STORAGE_KEYS.HISTORY, LEGACY_KEYS.HISTORY, []);
+    let historyData = Array.isArray(rawHistory)
+      ? rawHistory.filter(h => h && typeof h === 'object').map(h => ({
+          ...h,
+          workoutId: h.workoutId || 'full-body-chest-arms',
+          workoutName: h.workoutName || 'Full-Body Chest & Arm Bias',
+          weight: Number(h.weight) || 16,
+          rounds: Number(h.rounds) || 0,
+          elapsedSec: Number(h.elapsedSec) || 0,
+          targetDurationSec: Number(h.targetDurationSec) || (20 * 60),
+          overtimeSec: Number(h.overtimeSec) || 0,
+          reps: (h.reps && typeof h.reps === 'object') ? h.reps : {},
+          targets: (h.targets && typeof h.targets === 'object') ? h.targets : {},
+        }))
+      : [];
+
+    let rawSettings = safeLoadJSON(STORAGE_KEYS.SETTINGS, LEGACY_KEYS.SETTINGS, {});
+    let settings = (rawSettings && typeof rawSettings === 'object') ? {
+      activeWorkoutId: rawSettings.activeWorkoutId || 'full-body-chest-arms',
+      soundEnabled: rawSettings.soundEnabled !== false,
+    } : {
+      activeWorkoutId: 'full-body-chest-arms',
+      soundEnabled: true,
+    };
+
+    let rawPerWorkout = safeLoadJSON(STORAGE_KEYS.PER_WORKOUT, LEGACY_KEYS.PER_WORKOUT, {});
+    let perWorkoutState = (rawPerWorkout && typeof rawPerWorkout === 'object' && !Array.isArray(rawPerWorkout))
+      ? rawPerWorkout
+      : {};
+
     function getAllWorkouts() { return [...customWorkouts, ...STANDARD_WORKOUTS]; }
     function getActiveWorkout() {
       const all = getAllWorkouts();
-      return all.find(w => w.id === settings.activeWorkoutId) || STANDARD_WORKOUTS[0];
+      const found = all.find(w => w.id === settings.activeWorkoutId);
+      if (found) return found;
+      // Graceful fallback to first standard workout
+      settings.activeWorkoutId = STANDARD_WORKOUTS[0].id;
+      saveJSON(STORAGE_KEYS.SETTINGS, settings);
+      return STANDARD_WORKOUTS[0];
     }
     function formatTime(sec) {
       const s = Math.max(0, Math.floor(sec));
       return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    // Active session runtime state
+    let currentWeight = 16;
+    let currentReps = {};
+    let currentTargets = {};
+    let checkedExercises = {};
+    let sessionDurationSec = 20 * 60;
+    let sessionTimeLeft = 20 * 60;
+    let sessionElapsedSec = 0;
+    let isOvertime = false;
+    let isSessionRunning = false;
+    let sessionInterval = null;
+    let roundsCompleted = 0;
+    let restTotalDuration = 90;
+    let restTimeLeft = 90;
+    let restInterval = null;
+
+    // Focus Mode state
+    let isFocusMode = false;
+    let activeFocusId = null;
+
+    // Builder & History UI state
+    let editingWorkoutId = null;
+    let builderSelected = [];
+    let activePoolFilter = 'All';
+    let chartMode = 'rounds';
+    let progressChart = null;
+
+    // Web Audio API helpers (safe for iOS/Android)
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) { console.warn('Audio unlock skipped:', e); }
+    }
+
+    function playBeep(type = 'short', countVal = 0) {
+      if (!settings.soundEnabled) return;
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'countdown') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(countVal === 1 ? 880 : 620, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'restEnd') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.12);
+          osc.frequency.setValueAtTime(783.99, now + 0.24);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.start(now);
+          osc.stop(now + 0.58);
+        } else if (type === 'sessionEnd') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.15);
+          osc.frequency.setValueAtTime(659.25, now + 0.30);
+          osc.frequency.setValueAtTime(880, now + 0.45);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc.start(now);
+          osc.stop(now + 0.88);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+      } catch (e) { console.warn('Beep error:', e); }
+    }
+
+    // Focus Mode helpers
+    function getFirstUncompletedId() {
+      const w = getActiveWorkout();
+      const next = w.exercises.find(item => !checkedExercises[item.id]);
+      return next ? next.id : null;
+    }
+
+    function updateFocusPill() {
+      const pill = document.getElementById('focusModePill');
+      const text = document.getElementById('focusPillText');
+      if (!pill || !text) return;
+      const workoutTabVisible = !document.getElementById('tab-workout').classList.contains('hidden');
+      if (workoutTabVisible && (isSessionRunning || isFocusMode)) {
+        pill.classList.remove('hidden');
+        text.textContent = isFocusMode ? 'Overview' : 'Focus';
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    function enterFocusMode() {
+      isFocusMode = true;
+      activeFocusId = getFirstUncompletedId();
+      renderExerciseList();
+      updateFocusPill();
+      if (activeFocusId) {
+        setTimeout(() => {
+          const el = document.getElementById(`ex-card-${activeFocusId}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 90);
+      }
+    }
+
+    function exitFocusMode(scrollTargetEl = null) {
+      isFocusMode = false;
+      activeFocusId = null;
+      renderExerciseList();
+      updateFocusPill();
+      if (scrollTargetEl) {
+        setTimeout(() => {
+          scrollTargetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 90);
+      }
+    }
+
+    // Progression Wizard banner
+    function renderWizard(w) {
+      const titleEl = document.getElementById('wizardTitle');
+      const hintEl = document.getElementById('wizardHint');
+      const metaEl = document.getElementById('wizardMeta');
+      if (!titleEl || !hintEl || !metaEl) return;
+
+      const logs = historyData.filter(h => h.workoutId === w.id);
+      if (logs.length === 0) {
+        titleEl.textContent = 'Ready for your baseline session';
+        hintEl.textContent = 'Start at the bottom of each rep range with crisp form and log what you actually hit so the wizard can guide your next move.';
+        metaEl.textContent = '0 sessions logged';
+        return;
+      }
+
+      const last = logs[0];
+      metaEl.textContent = `Last: ${last.weight}kg • ${last.rounds} rds`;
+      let hitTargetCount = 0;
+      let maxedRangeCount = 0;
+      w.exercises.forEach(item => {
+        const rep = last.reps && last.reps[item.id] != null ? last.reps[item.id] : item.min;
+        const tgt = last.targets && last.targets[item.id] != null ? last.targets[item.id] : item.min;
+        if (rep >= tgt) hitTargetCount++;
+        if (rep >= item.max) maxedRangeCount++;
+      });
+
+      if (w.exercises.length > 0 && maxedRangeCount >= Math.ceil(w.exercises.length * 0.75) && last.rounds >= 3) {
+        titleEl.textContent = 'Time to move up a weight!';
+        hintEl.textContent = `You hit the top of the rep range on ${maxedRangeCount}/${w.exercises.length} moves at ${last.weight}kg. Jump up a bell size and drop back to the bottom rep target.`;
+      } else if (w.exercises.length > 0 && hitTargetCount === w.exercises.length) {
+        titleEl.textContent = 'Targets dialed in — add 1 rep or slow tempo';
+        hintEl.textContent = 'You hit every target last session. Aim for +1 rep on key moves or add a slow 2–3s lowering phase for extra growth.';
+      } else {
+        titleEl.textContent = 'Build consistency on your current reps';
+        hintEl.textContent = `Focus on matching your last session (${last.rounds} rounds at ${last.weight}kg) and turning any below-target sets green.`;
+      }
     }
 
     let toastTimer = null;
@@ -771,182 +964,47 @@
     }
 
     // =========================================================================
-    // 4. WEB AUDIO API ENGINE (MOBILE-SAFE UNLOCK + 5s COUNTDOWN PIPS)
+    // 7. ACTIVE WORKOUT LOADING, DROPDOWN & WEIGHT CONTROLS
     // =========================================================================
-    function unlockAudio() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-      } catch {}
-    }
-
-    function playBeep(type = 'short', countdownSec = 0) {
-      if (!settings.soundEnabled) return;
-      try {
-        unlockAudio();
-        if (!audioCtx) return;
-
-        const tone = (freq, start, dur, wave = 'sine', peak = 0.25) => {
-          const o = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          o.type = wave;
-          o.frequency.value = freq;
-          g.gain.setValueAtTime(0.001, audioCtx.currentTime + start);
-          g.gain.exponentialRampToValueAtTime(peak, audioCtx.currentTime + start + 0.015);
-          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + dur);
-          o.connect(g);
-          g.connect(audioCtx.destination);
-          o.start(audioCtx.currentTime + start);
-          o.stop(audioCtx.currentTime + start + dur + 0.02);
-        };
-
-        if (type === 'countdown') {
-          // Rising crisp pip for 5, 4, 3, 2, 1 seconds remaining
-          const pitchMap = { 5: 620, 4: 680, 3: 750, 2: 830, 1: 930 };
-          const freq = pitchMap[countdownSec] || 700;
-          tone(freq, 0, 0.11, 'triangle', 0.28);
-        } else if (type === 'restEnd') {
-          // Distinct two-tone completion chime
-          tone(880, 0, 0.16, 'sine', 0.28);
-          tone(1174.66, 0.18, 0.34, 'sine', 0.3);
-        } else if (type === 'sessionEnd') {
-          // Celebratory three-tone session complete chime
-          tone(523.25, 0, 0.18, 'sine', 0.28);
-          tone(659.25, 0.18, 0.18, 'sine', 0.28);
-          tone(783.99, 0.36, 0.45, 'sine', 0.32);
-        } else {
-          // Short start/log tap beep
-          tone(660, 0, 0.1, 'sine', 0.2);
-        }
-      } catch {}
-    }
-
-    // Unlock Web Audio on first user interaction anywhere on the page
-    ['touchstart', 'click'].forEach(evt => {
-      window.addEventListener(evt, unlockAudio, { once: true, passive: true });
-    });
-
-    // =========================================================================
-    // 5. FOCUS MODE (SMOOTH PAN & ZOOM HELPERS)
-    // =========================================================================
-    function getFirstUncompletedId() {
-      const w = getActiveWorkout();
-      const next = w.exercises.find(item => !checkedExercises[item.id]);
-      return next ? next.id : null;
-    }
-
-    function updateFocusPill() {
-      const pill = document.getElementById('focusModePill');
-      const text = document.getElementById('focusPillText');
-      if (!isSessionRunning && !isFocusMode) {
-        pill.classList.add('hidden');
-        return;
-      }
-      pill.classList.remove('hidden');
-      text.textContent = isFocusMode ? 'Overview' : 'Focus';
-    }
-
-    function enterFocusMode(scrollToId = null) {
-      isFocusMode = true;
-      const targetId = scrollToId || getFirstUncompletedId();
-      activeFocusId = targetId;
-      renderExerciseList();
-      updateFocusPill();
-      if (targetId) {
-        setTimeout(() => {
-          const el = document.getElementById(`ex-card-${targetId}`);
-          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 60);
-      }
-    }
-
-    function exitFocusMode(scrollTargetEl = null) {
-      isFocusMode = false;
-      activeFocusId = null;
-      renderExerciseList();
-      updateFocusPill();
-      if (scrollTargetEl) {
-        setTimeout(() => {
-          scrollTargetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 80);
-      }
-    }
-
-    // =========================================================================
-    // 6. PROGRESSION WIZARD LOGIC
-    // =========================================================================
-    function renderWizard(workout) {
-      const card = document.getElementById('wizardCard');
-      const badge = document.getElementById('wizardBadge');
-      const meta = document.getElementById('wizardMeta');
-      const title = document.getElementById('wizardTitle');
-      const hint = document.getElementById('wizardHint');
-      const iconBox = document.getElementById('wizardIconBox');
-
-      const logs = historyData.filter(h => h.workoutId === workout.id);
-
-      if (logs.length === 0) {
-        card.className = 'rounded-2xl p-4 border bg-sky-500/10 border-sky-500/40';
-        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300';
-        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 mt-0.5';
-        meta.textContent = '0 sessions';
-        title.textContent = 'Baseline Session';
-        hint.textContent = 'Pick a weight that leaves ~2 clean reps in the tank and aim for the bottom of each rep range today.';
-        return;
-      }
-
-      const last = logs[0];
-      const lastWeight = Number(last.weight);
-      const lastRounds = Number(last.rounds || 0);
-      const prevSameWeight = logs.filter(l => Number(l.weight) === lastWeight);
-
-      let maxedCount = 0;
-      let totalAvgReps = 0;
-      let totalAvgTargets = 0;
-      let metTargetCount = 0;
-      workout.exercises.forEach(item => {
-        const rep = last.reps && last.reps[item.id] != null ? last.reps[item.id] : item.min;
-        const tgt = last.targets && last.targets[item.id] != null ? last.targets[item.id] : item.max;
-        if (rep >= item.max) maxedCount++;
-        if (rep >= tgt) metTargetCount++;
-        totalAvgReps += rep;
-        totalAvgTargets += tgt;
+    function renderWorkoutDropdown() {
+      const sel = document.getElementById('activeWorkoutSelect');
+      if (!sel) return;
+      const all = getAllWorkouts();
+      sel.innerHTML = '';
+      all.forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = `${w.isStandard ? '' : '★ '}${w.name} (${w.exercises.length} moves • ${w.durationMin || 20}m)`;
+        sel.appendChild(opt);
       });
-      const avgReps = (totalAvgReps / Math.max(1, workout.exercises.length)).toFixed(1);
-      const avgTargets = (totalAvgTargets / Math.max(1, workout.exercises.length)).toFixed(1);
-      const allMaxed = maxedCount >= workout.exercises.length;
-      meta.textContent = `Last: ${lastWeight}kg • ${lastRounds} rds`;
-
-      if (allMaxed && lastRounds >= 4 && prevSameWeight.length >= 2) {
-        card.className = 'rounded-2xl p-4 border bg-emerald-500/15 border-emerald-500/50';
-        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300';
-        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mt-0.5';
-        title.textContent = `Time to move up from ${lastWeight} kg!`;
-        hint.textContent = `You've consistently maxed reps for 4+ rounds. Bump up to the next bell (e.g. ${lastWeight + 4} kg) and drop back to the bottom of each rep range.`;
-      } else if (allMaxed && lastRounds < 4) {
-        card.className = 'rounded-2xl p-4 border bg-amber-500/15 border-amber-500/50';
-        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300';
-        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5';
-        title.textContent = 'Push Your Density (Cut Rest)';
-        hint.textContent = `Strong weight and reps at ${lastWeight} kg! Try shaving 15–30s off your rest timer to push toward 4 full rounds in ${workout.durationMin} minutes.`;
-      } else if (allMaxed) {
-        card.className = 'rounded-2xl p-4 border bg-purple-500/15 border-purple-500/40';
-        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-500/25 text-purple-300';
-        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 mt-0.5';
-        title.textContent = 'Reps Dialed In — Slow the Tempo';
-        hint.textContent = `Every exercise hit max reps at ${lastWeight} kg! Before jumping up a bell size, try a slow 2–3s lowering phase (eccentric) on presses, curls, and extensions.`;
-      } else {
-        card.className = 'rounded-2xl p-4 border bg-amber-500/10 border-amber-500/40';
-        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
-        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5';
-        title.textContent = `Climb Your Reps (${lastWeight} kg)`;
-        hint.textContent = `Last time you hit ${avgReps} actual vs ${avgTargets} target (${metTargetCount}/${workout.exercises.length} met target). Aim to add +1 rep on 1–2 exercises today.`;
-      }
+      const active = getActiveWorkout();
+      sel.value = active.id;
     }
 
-    // =========================================================================
-    // 7. ACTIVE WORKOUT LOADING & RENDERING
-    // =========================================================================
+    function renderWeightControls() {
+      const badge = document.getElementById('selectedWeightBadge');
+      if (badge) badge.textContent = `${currentWeight} kg`;
+      const container = document.getElementById('weightPresetContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      WEIGHT_PRESETS.forEach(w => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = Number(currentWeight) === w;
+        btn.className = isSelected
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 border border-amber-400 shadow-sm'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
+        btn.textContent = `${w}kg`;
+        btn.onclick = () => {
+          currentWeight = w;
+          persistCurrentWorkoutState();
+          renderWeightControls();
+          showToast(`Bell set to ${w} kg`);
+        };
+        container.appendChild(btn);
+      });
+    }
+
     function loadActiveWorkoutIntoSession(resetTimer = true) {
       const w = getActiveWorkout();
       settings.activeWorkoutId = w.id;
@@ -1340,20 +1398,20 @@
     function createLibraryCard(w, isCustom) {
       const isActive = w.id === settings.activeWorkoutId;
       const card = document.createElement('div');
-      card.className = `rounded-2xl p-3.5 border transition ${
-        isActive ? 'bg-amber-500/10 border-amber-500/50' : 'bg-[#111827] border-slate-800'
+      card.className = `rounded-2xl p-3.5 border transition cursor-pointer ${
+        isActive ? 'bg-amber-500/10 border-amber-500/50' : 'bg-[#111827] border-slate-800 hover:border-slate-600'
       }`;
       const sessionsCount = historyData.filter(h => h.workoutId === w.id).length;
 
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <p class="text-sm font-extrabold text-white">${isCustom ? '★ ' : ''}${w.name}</p>
             <p class="text-xs text-slate-400 mt-0.5">${w.description || ''}</p>
             <div class="flex flex-wrap gap-1.5 mt-2">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.exercises.length} moves</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.durationMin} min</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.defaultRest}s rest</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.durationMin || 20} min</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.defaultRest || 90}s rest</span>
               ${sessionsCount ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${sessionsCount} logged</span>` : ''}
             </div>
           </div>
@@ -1361,7 +1419,7 @@
             class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${
               isActive ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
             }">
-            ${isActive ? 'Active' : 'Start'}
+            ${isActive ? 'Active' : 'Select'}
           </button>
         </div>
         <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-800/80">
@@ -1373,11 +1431,20 @@
         </div>
       `;
 
-      card.querySelector('[data-use]').onclick = () => {
+      const selectThisWorkout = () => {
         settings.activeWorkoutId = w.id;
         loadActiveWorkoutIntoSession(true);
         switchTab('workout');
         showToast(`Loaded: ${w.name}`);
+      };
+
+      card.onclick = (e) => {
+        if (e.target.closest('[data-dup], [data-edit], [data-del]')) return;
+        selectThisWorkout();
+      };
+      card.querySelector('[data-use]').onclick = (e) => {
+        e.stopPropagation();
+        selectThisWorkout();
       };
       card.querySelector('[data-dup]').onclick = () => {
         const copy = {
