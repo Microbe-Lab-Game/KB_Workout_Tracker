@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Kettlebell Workout Tracker</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js for Progress Chart -->
+  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- Google Font: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,12 +22,6 @@
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            slatebg: '#0f172a',
-            cardbg: '#1e293b',
-            amberacc: '#f59e0b',
-            emeralddone: '#10b981',
-          },
         },
       },
     };
@@ -33,12 +30,11 @@
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     body {
-      background-color: #0f172a;
+      background-color: #0b1120;
       color: #f8fafc;
       font-family: 'Inter', system-ui, sans-serif;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    /* Smooth collapsible animation */
     .cue-content {
       display: grid;
       grid-template-rows: 0fr;
@@ -46,11 +42,11 @@
     }
     .cue-content.open { grid-template-rows: 1fr; }
     .cue-inner { overflow: hidden; }
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    /* Toast animation */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @keyframes slideUp {
       from { opacity: 0; transform: translate(-50%, 16px); }
       to { opacity: 1; transform: translate(-50%, 0); }
@@ -58,14 +54,14 @@
     .toast-anim { animation: slideUp 0.22s ease-out forwards; }
   </style>
 </head>
-<body class="min-h-screen bg-[#0f172a] text-slate-100 pb-28">
+<body class="min-h-screen bg-[#0b1120] text-slate-100 pb-28">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-800/80">
-    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
-          <!-- Kettlebell SVG Icon -->
+          <!-- Kettlebell Icon -->
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M8.5 8a3.5 3.5 0 1 1 7 0"/>
             <path d="M6.5 9.5a6.5 6.5 0 1 0 11 0 3 3 0 0 0-2.5-1.5H9a3 3 0 0 0-2.5 1.5z"/>
@@ -73,13 +69,13 @@
         </div>
         <div>
           <h1 class="text-base font-extrabold tracking-tight leading-none text-white">Kettlebell Workout Tracker</h1>
-          <p class="text-[11px] font-medium text-slate-400 mt-0.5">20-Min Single Bell • Chest &amp; Arms</p>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Single-Bell Strength &amp; Builder</p>
         </div>
       </div>
 
       <!-- Sound Toggle -->
       <button id="soundToggleBtn" type="button" aria-label="Toggle Audio Beeps"
-        class="p-2 rounded-xl bg-slate-800/80 border border-slate-700/70 text-slate-300 hover:text-amber-400 transition">
+        class="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 text-slate-300 hover:text-amber-400 transition">
         <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
@@ -93,29 +89,62 @@
     </div>
   </header>
 
-  <!-- Main Content Container -->
-  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
     <!-- ==================== TAB 1: WORKOUT SESSION ==================== -->
     <section id="tab-workout" class="space-y-4">
 
-      <!-- 20:00 Countdown Timer Card -->
-      <div class="bg-[#1e293b] rounded-2xl p-4 border border-slate-700/60 shadow-lg">
+      <!-- Active Workout Selector -->
+      <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Workout</span>
+          <button id="goToBuilderQuickBtn" type="button" class="text-[11px] font-bold text-amber-400 hover:text-amber-300">
+            + Build / Manage
+          </button>
+        </div>
+        <select id="activeWorkoutSelect"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+        </select>
+        <p id="activeWorkoutDesc" class="text-xs text-slate-400 mt-2 leading-relaxed"></p>
+      </div>
+
+      <!-- Progression Wizard Banner -->
+      <div id="wizardCard" class="rounded-2xl p-4 border transition-all bg-amber-500/10 border-amber-500/40">
+        <div class="flex items-start gap-3">
+          <div id="wizardIconBox" class="w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span id="wizardBadge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                Progression Wizard
+              </span>
+              <span id="wizardMeta" class="text-[11px] font-semibold text-slate-400"></span>
+            </div>
+            <h2 id="wizardTitle" class="text-sm font-extrabold text-white mt-1.5">Ready for your baseline session</h2>
+            <p id="wizardHint" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Countdown Timer Card -->
+      <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 shadow-lg">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Session Timer</span>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-              Round <span id="roundCountLabel" class="tabular-nums">0</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              Rounds: <span id="roundCountLabel" class="tabular-nums">0</span>
             </span>
           </div>
         </div>
 
         <div class="text-center my-2">
-          <div id="sessionTimerDisplay" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white">
+          <div id="sessionTimerDisplay" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white font-mono">
             20:00
           </div>
-          <!-- Thin Progress Bar -->
-          <div class="w-full h-1.5 bg-slate-800 rounded-full mt-3 overflow-hidden">
+          <div class="w-full h-2 bg-slate-800 rounded-full mt-3 overflow-hidden">
             <div id="sessionProgressBar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%;"></div>
           </div>
         </div>
@@ -123,13 +152,13 @@
         <!-- Timer Controls -->
         <div class="grid grid-cols-3 gap-2 mt-4">
           <button id="timerStartPauseBtn" type="button"
-            class="col-span-2 py-3 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-[0.98] shadow-md shadow-amber-500/20 flex items-center justify-center gap-2">
+            class="col-span-2 py-3.5 rounded-xl font-extrabold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-[0.98] shadow-md shadow-amber-500/20 flex items-center justify-center gap-2">
             <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
             <span id="timerStartPauseText">Start Workout</span>
           </button>
           <button id="timerResetBtn" type="button"
-            class="py-3 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-[0.98]">
+            class="py-3.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-[0.98]">
             Reset
           </button>
         </div>
@@ -137,30 +166,30 @@
         <!-- Log Round & Rest Trigger -->
         <div class="grid grid-cols-2 gap-2 mt-2.5">
           <button id="logRoundBtn" type="button"
-            class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 transition active:scale-[0.98] flex items-center justify-center gap-1.5">
+            class="py-3 px-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 transition active:scale-[0.98] flex items-center justify-center gap-1.5">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Complete Round + Rest
+            Log Round + Rest
           </button>
           <button id="openRestBtn" type="button"
-            class="py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-[0.98]">
-            Start <span id="restBtnDurationLabel">90s</span> Rest
+            class="py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-[0.98]">
+            Rest (<span id="restBtnDurationLabel">90s</span>)
           </button>
         </div>
       </div>
 
-      <!-- Inline Rest Timer Bar (Hidden unless active) -->
+      <!-- Inline Rest Timer Bar -->
       <div id="restBar" class="hidden bg-amber-500/15 border border-amber-500/50 rounded-2xl p-3.5 shadow-lg">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></div>
             <div>
               <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Rest Timer</p>
-              <p id="restTimerDisplay" class="text-2xl font-black tabular-nums text-white leading-tight">01:30</p>
+              <p id="restTimerDisplay" class="text-2xl font-black tabular-nums font-mono text-white leading-tight">01:30</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button id="restAdd15Btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">+15s</button>
-            <button id="restSkipBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Skip</button>
+            <button id="restAdd15Btn" type="button" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">+15s</button>
+            <button id="restSkipBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Skip</button>
           </div>
         </div>
         <div class="w-full h-1.5 bg-slate-900/60 rounded-full mt-2.5 overflow-hidden">
@@ -169,47 +198,38 @@
       </div>
 
       <!-- Global Kettlebell Weight Selector -->
-      <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60">
-        <div class="flex items-center justify-between mb-2">
+      <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
+        <div class="flex items-center justify-between mb-2.5">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kettlebell Weight</span>
-          <span id="selectedWeightBadge" class="text-xs font-extrabold text-amber-400">16 kg</span>
+          <div class="flex items-center gap-2">
+            <button id="weightDecBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">−</button>
+            <span id="selectedWeightBadge" class="text-sm font-black text-amber-400 w-14 text-center tabular-nums">16 kg</span>
+            <button id="weightIncBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">+</button>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-1.5" id="weightPresetContainer">
-          <!-- Populated by JS -->
-        </div>
-        <div class="mt-2.5 flex items-center gap-2">
-          <input id="customWeightInput" type="number" min="1" max="100" step="0.5" placeholder="Custom kg"
-            class="w-28 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-          <button id="applyCustomWeightBtn" type="button"
-            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white transition">
-            Set Weight
-          </button>
-        </div>
+        <div class="flex flex-wrap gap-1.5" id="weightPresetContainer"></div>
       </div>
 
       <!-- Exercises Header -->
       <div class="flex items-center justify-between px-1 pt-1">
         <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">
-          8 Exercises <span class="text-slate-500 font-semibold">(<span id="checkedCount">0</span>/8)</span>
+          Exercises <span class="text-slate-500 font-semibold">(<span id="checkedCount">0</span>/<span id="totalExCount">0</span>)</span>
         </h2>
-        <button id="resetChecksBtn" type="button"
-          class="text-xs font-semibold text-amber-400 hover:text-amber-300 transition">
+        <button id="resetChecksBtn" type="button" class="text-xs font-semibold text-amber-400 hover:text-amber-300 transition">
           Reset Checkboxes
         </button>
       </div>
 
-      <!-- Exercise Cards Container -->
-      <div id="exerciseList" class="space-y-2.5">
-        <!-- Populated by JS -->
-      </div>
+      <!-- Exercise Cards List -->
+      <div id="exerciseList" class="space-y-2.5"></div>
 
-      <!-- Session Notes & Finish Button -->
-      <div class="bg-[#1e293b] rounded-2xl p-4 border border-slate-700/60 space-y-3">
+      <!-- Notes & Finish Button -->
+      <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-3">
         <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400" for="sessionNotes">
           Session Notes (optional)
         </label>
-        <textarea id="sessionNotes" rows="2" placeholder="e.g., Slow 2s eccentric on Floor Press, felt strong on Round 3..."
-          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 resize-none"></textarea>
+        <textarea id="sessionNotes" rows="2" placeholder="e.g., Slow 3s eccentric on presses, felt solid on Round 3..."
+          class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 resize-none"></textarea>
         <button id="finishSaveBtn" type="button"
           class="w-full py-3.5 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition active:scale-[0.98] shadow-lg shadow-emerald-500/20">
           Finish &amp; Save Session
@@ -217,32 +237,123 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: HISTORY & PROGRESS ==================== -->
+    <!-- ==================== TAB 2: WORKOUTS & BUILDER ==================== -->
+    <section id="tab-builder" class="hidden space-y-4">
+
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 bg-[#111827] p-1 rounded-2xl border border-slate-800">
+        <button id="subTabLibraryBtn" type="button" class="py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition">
+          My Workouts
+        </button>
+        <button id="subTabCreateBtn" type="button" class="py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition">
+          + Build Custom
+        </button>
+      </div>
+
+      <!-- Sub-view A: Library -->
+      <div id="builderLibraryView" class="space-y-4">
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-2">Custom Workouts</h3>
+          <div id="customWorkoutsList" class="space-y-2.5"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-2">5 Standard Workouts</h3>
+          <div id="standardWorkoutsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Sub-view B: Custom Workout Builder -->
+      <div id="builderCreateView" class="hidden space-y-4">
+        <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 id="builderFormTitle" class="text-sm font-extrabold text-white">Create Custom Workout</h2>
+            <button id="cancelEditBtn" type="button" class="hidden text-xs font-bold text-slate-400 hover:text-white">Cancel Edit</button>
+          </div>
+          <input id="builderNameInput" type="text" placeholder="Workout Name (e.g. Saturday Arm Blast)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <input id="builderDescInput" type="text" placeholder="Short description / goal (optional)"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Duration (min)</label>
+              <select id="builderDurationSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white">
+                <option value="15">15 min</option>
+                <option value="20" selected>20 min</option>
+                <option value="25">25 min</option>
+                <option value="30">30 min</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Default Rest</label>
+              <select id="builderRestSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white">
+                <option value="60">60 sec</option>
+                <option value="90" selected>90 sec</option>
+                <option value="120">120 sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Exercises in Builder -->
+        <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+              Selected Exercises (<span id="builderSelectedCount">0</span>)
+            </h3>
+          </div>
+          <div id="builderSelectedList" class="space-y-2"></div>
+          <button id="saveCustomWorkoutBtn" type="button"
+            class="w-full mt-2 py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20">
+            Save Workout
+          </button>
+        </div>
+
+        <!-- Exercise Pool Browser -->
+        <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Exercise Pool (30 Moves)</h3>
+          <!-- Muscle Filter Chips -->
+          <div id="poolFilterChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          <!-- Pool Items -->
+          <div id="exercisePoolList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PROGRESS & HISTORY ==================== -->
     <section id="tab-history" class="hidden space-y-4">
+      <!-- Filter Bar -->
+      <div class="bg-[#111827] rounded-2xl p-3 border border-slate-800 flex items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 pl-1">Filter:</span>
+        <select id="historyFilterSelect"
+          class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
+          <option value="ALL">All Workouts</option>
+        </select>
+      </div>
+
       <!-- Summary Stats Cards -->
       <div class="grid grid-cols-2 gap-2.5">
-        <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Sessions</p>
+        <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sessions</p>
           <p id="statTotalSessions" class="text-2xl font-black tabular-nums text-white mt-1">0</p>
         </div>
-        <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Current Bell</p>
-          <p id="statCurrentWeight" class="text-2xl font-black tabular-nums text-amber-400 mt-1">16 kg</p>
+        <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Top Weight</p>
+          <p id="statTopWeight" class="text-2xl font-black tabular-nums text-amber-400 mt-1">0 kg</p>
         </div>
-        <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Best Rounds</p>
-          <p id="statBestRounds" class="text-2xl font-black tabular-nums text-emerald-400 mt-1">0</p>
+        <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg Rounds</p>
+          <p id="statAvgRounds" class="text-2xl font-black tabular-nums text-emerald-400 mt-1">0</p>
         </div>
-        <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60">
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Rounds</p>
-          <p id="statTotalRounds" class="text-2xl font-black tabular-nums text-white mt-1">0</p>
+        <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Last Session</p>
+          <p id="statLastSession" class="text-sm font-black text-white mt-2.5 truncate">—</p>
         </div>
       </div>
 
       <!-- Progress Chart -->
-      <div class="bg-[#1e293b] rounded-2xl p-4 border border-slate-700/60">
+      <div class="bg-[#111827] rounded-2xl p-4 border border-slate-800">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-bold text-white">Progress Over Time</h2>
+          <h2 class="text-sm font-bold text-white">Progress Trend</h2>
           <div class="flex gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700">
             <button id="chartRoundsBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950">Rounds</button>
             <button id="chartWeightBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white">Weight</button>
@@ -252,88 +363,58 @@
           <canvas id="progressChart"></canvas>
         </div>
         <p id="chartEmptyMsg" class="hidden text-center text-xs text-slate-400 py-8">
-          Complete &amp; save your first session to see your progress graph!
+          Complete &amp; save a session to view your progress chart!
         </p>
       </div>
 
-      <!-- Workout Log List -->
+      <!-- Session Log -->
       <div class="space-y-2.5">
-        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 px-1">Past Sessions</h2>
-        <div id="historyList" class="space-y-2.5">
-          <!-- Populated by JS -->
-        </div>
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 px-1">Session Log</h2>
+        <div id="historyList" class="space-y-2.5"></div>
       </div>
 
-      <!-- Export / Clear Footer -->
-      <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60 flex items-center justify-between gap-2">
-        <button id="exportDataBtn" type="button"
-          class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          Export JSON
-        </button>
+      <!-- Backup Controls -->
+      <div class="bg-[#111827] rounded-2xl p-3.5 border border-slate-800 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportDataBtn" type="button"
+            class="py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Export JSON Backup
+          </button>
+          <label class="py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition text-center cursor-pointer">
+            Import JSON
+            <input id="importDataInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
         <button id="clearDataBtn" type="button"
-          class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/40 transition">
-          Clear History
+          class="w-full py-2.5 rounded-xl text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/40 transition">
+          Clear All History
         </button>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: PROGRESSION GUIDE ==================== -->
-    <section id="tab-guide" class="hidden space-y-4">
-      <!-- Rest Timer Preference -->
-      <div class="bg-[#1e293b] rounded-2xl p-4 border border-slate-700/60">
-        <h2 class="text-sm font-bold text-white mb-1">Default Rest Timer</h2>
-        <p class="text-xs text-slate-400 mb-3">Choose how long your auto-rest lasts after each completed round.</p>
-        <div class="grid grid-cols-3 gap-2" id="restSettingContainer">
-          <button type="button" data-rest="60" class="rest-opt py-2.5 rounded-xl text-sm font-bold border transition">60s</button>
-          <button type="button" data-rest="90" class="rest-opt py-2.5 rounded-xl text-sm font-bold border transition">90s</button>
-          <button type="button" data-rest="120" class="rest-opt py-2.5 rounded-xl text-sm font-bold border transition">120s</button>
-        </div>
-      </div>
-
-      <!-- Double Progression Ladder -->
-      <div class="bg-[#1e293b] rounded-2xl p-4 border border-slate-700/60 space-y-3">
-        <div>
-          <h2 class="text-base font-extrabold text-white">Double Progression Ladder</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Tick off milestones at your current bell weight before jumping up.</p>
-        </div>
-
-        <div id="progressionChecklist" class="space-y-2.5">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Quick Bell Jump Tip -->
-      <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4">
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-1">Bridging the Single-Bell Gap</h3>
-        <p class="text-xs text-slate-300 leading-relaxed">
-          Moving from <span class="font-bold text-white">16 kg → 20 kg → 24 kg</span> feels steep for shoulders and arms. Keep the heavier bell for the entire giant set, drop back to <span class="font-bold text-white">5–6 reps</span>, and allow a small leg drive (<span class="font-bold text-amber-300">Push Press</span>) on the Single-Arm Overhead Press until strict reps return.
-        </p>
       </div>
     </section>
 
   </main>
 
-  <!-- Fixed Bottom Tab Bar -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-800">
-    <div class="max-w-xl mx-auto grid grid-cols-3">
+  <!-- Fixed Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-2xl mx-auto grid grid-cols-3">
       <button type="button" data-tab="workout" class="nav-btn py-3 flex flex-col items-center gap-1 text-amber-400 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span class="text-[10px] font-bold uppercase tracking-wider">Workout</span>
+      </button>
+      <button type="button" data-tab="builder" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="text-[10px] font-bold uppercase tracking-wider">Workouts</span>
       </button>
       <button type="button" data-tab="history" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span class="text-[10px] font-bold uppercase tracking-wider">Progress</span>
       </button>
-      <button type="button" data-tab="guide" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span class="text-[10px] font-bold uppercase tracking-wider">Guide</span>
-      </button>
     </div>
   </nav>
 
-  <!-- Confirm Modal (Replaces native confirm()) -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#1e293b] border border-slate-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl">
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl">
       <h3 id="confirmTitle" class="text-base font-extrabold text-white">Are you sure?</h3>
       <p id="confirmMessage" class="text-sm text-slate-300 mt-1.5"></p>
       <div class="grid grid-cols-2 gap-2 mt-5">
@@ -343,147 +424,191 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-20 left-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-bold shadow-2xl whitespace-nowrap toast-anim"></div>
 
   <script>
     // =========================================================================
-    // DATA & CONSTANTS
+    // 1. CURATED 30-EXERCISE SINGLE-KETTLEBELL POOL
+    // =========================================================================
+    const EXERCISE_POOL = [
+      // Push / Chest & Shoulders (8)
+      { id: 'sa_floor_press', name: 'Single-Arm Floor Press', muscle: 'Chest', unit: '/ side', min: 6, max: 8, cue: 'Keep your free arm out for balance; brace abs so ribs stay down. Pause triceps on the floor before driving up.' },
+      { id: 'offset_pushup', name: 'Offset / Staggered Push-Up', muscle: 'Chest', unit: '/ side', min: 6, max: 8, cue: 'One hand flat on the floor, one hand on the bell. Get a deep chest stretch and switch sides halfway.' },
+      { id: 'crush_floor_press', name: 'Crush-Grip Floor Press', muscle: 'Chest', unit: 'total', min: 8, max: 12, cue: 'Hold the bell by the sides of the sphere, squeeze inward hard, and press straight over your chest.' },
+      { id: 'sa_ohp', name: 'Single-Arm Overhead Press', muscle: 'Shoulders', unit: '/ side', min: 5, max: 6, cue: 'Glutes tight, ribs down, fist stacked over elbow. Press biceps beside your ear with zero torso lean.' },
+      { id: 'push_press', name: 'Push Press', muscle: 'Shoulders', unit: '/ side', min: 6, max: 8, cue: 'Shallow dip of the knees, explosive drive upward, and lock out overhead. Control the lowering phase.' },
+      { id: 'bottoms_up_press', name: 'Bottoms-Up Press', muscle: 'Shoulders', unit: '/ side', min: 4, max: 6, cue: 'Grip the handle tightly with the bell balanced upside down. Forces brutal grip and shoulder stability.' },
+      { id: 'half_kneel_press', name: 'Half-Kneeling Press', muscle: 'Shoulders', unit: '/ side', min: 6, max: 8, cue: 'Drop one knee to the floor, glute locked on the down leg. Eliminates hip cheat for strict shoulder strength.' },
+      { id: 'kb_pike_pushup', name: 'KB Pike Push-Up', muscle: 'Shoulders', unit: 'total', min: 6, max: 10, cue: 'Hands on the floor or handle, hips piked high. Lower the top of your head forward between your hands.' },
+
+      // Pull / Back & Biceps (6)
+      { id: 'sa_bent_row', name: 'Single-Arm Bent-Over Row', muscle: 'Back', unit: '/ side', min: 6, max: 10, cue: 'Rest free forearm on front knee in a staggered stance. Pull bell cleanly to your hip and control the stretch.' },
+      { id: 'gorilla_row', name: 'Gorilla Row (Single-Bell Alt)', muscle: 'Back', unit: '/ side', min: 6, max: 8, cue: 'Wide hinge stance; row bell to hip, set down between feet, switch hands rapidly keeping a flat back.' },
+      { id: 'high_pull', name: 'High Pull', muscle: 'Back', unit: '/ side', min: 6, max: 10, cue: 'Hinge and snap hips like a swing, then pull elbow high and back as the bell floats to shoulder height.' },
+      { id: 'crush_curl', name: 'Two-Handed Crush-Grip Curl', muscle: 'Arms', unit: 'total', min: 8, max: 10, cue: 'Hold bell by the sides of the sphere and squeeze inward hard through the entire curl.' },
+      { id: 'sa_hammer_curl', name: 'Single-Arm Hammer Curl', muscle: 'Arms', unit: '/ side', min: 8, max: 10, cue: 'Hold the handle with a neutral grip, elbow pinned to your ribs, curl smoothly without swinging.' },
+      { id: 'waiters_curl', name: "Waiter's / Towel Curl", muscle: 'Arms', unit: 'total', min: 8, max: 12, cue: 'Cup palms flat under the bell base (or thread a towel through the handle) and curl straight up.' },
+
+      // Legs / Glutes / Hinge (8)
+      { id: 'clean_rack_squat', name: 'Clean to Rack Squat', muscle: 'Legs', unit: '/ side', min: 5, max: 6, cue: 'Clean softly to the rack, drop straight into a tall squat with elbows up and knees tracking toes.' },
+      { id: 'goblet_squat', name: 'Goblet Squat', muscle: 'Legs', unit: 'total', min: 8, max: 12, cue: 'Hold bell by the horns at chest height; sit deep between your hips with a proud chest.' },
+      { id: 'two_hand_swing', name: 'Two-Handed Swing', muscle: 'Legs', unit: 'total', min: 10, max: 15, cue: 'Explosive hip snap; float the bell to chest height with zero lower-back rounding. Arms stay relaxed.' },
+      { id: 'sa_swing', name: 'Single-Arm Swing', muscle: 'Legs', unit: '/ side', min: 8, max: 10, cue: 'Square your shoulders against the pull; drive hard through the hips and keep free arm matching the tempo.' },
+      { id: 'sa_snatch', name: 'Single-Arm Snatch', muscle: 'Full Body', unit: '/ side', min: 5, max: 8, cue: 'Explosive hip snap, zip the bell close up the body, and punch through the handle at overhead lockout.' },
+      { id: 'reverse_lunge', name: 'Rack Reverse Lunge', muscle: 'Legs', unit: '/ side', min: 6, max: 8, cue: 'Step straight back into a controlled lunge, kiss the back knee lightly, drive through the front heel.' },
+      { id: 'sl_rdl', name: 'Single-Leg RDL', muscle: 'Legs', unit: '/ side', min: 6, max: 8, cue: 'Hold bell opposite the standing leg. Hinge hips back while keeping the torso and back leg in one straight line.' },
+      { id: 'cossack_squat', name: 'Cossack Squat', muscle: 'Legs', unit: '/ side', min: 5, max: 8, cue: 'Wide stance, hold bell at chest. Shift deeply into one hip while keeping the opposite leg straight and toes up.' },
+
+      // Arms / Core / Carries (8)
+      { id: 'oh_triceps_ext', name: 'Overhead Triceps Extension', muscle: 'Arms', unit: 'total', min: 8, max: 10, cue: 'Hold bell by the horns behind your head. Keep torso braced and drive straight up to full lockout.' },
+      { id: 'cg_triceps_press', name: 'Close-Grip Triceps Floor Press', muscle: 'Arms', unit: '/ side', min: 6, max: 10, cue: 'Tuck elbow tight against your ribs as you lower to the floor. Lock out strongly for maximum triceps load.' },
+      { id: 'tgu', name: 'Turkish Get-Up', muscle: 'Full Body', unit: '/ side', min: 2, max: 3, cue: 'Move slowly with eyes locked on the bell overhead. Roll to elbow, post hand, bridge, sweep leg, stand tall.' },
+      { id: 'suitcase_carry', name: 'Suitcase Carry / March', muscle: 'Core', unit: '/ side', min: 20, max: 30, cue: 'Hold bell at one side (count steps/marches). Keep shoulders dead level and resist leaning.' },
+      { id: 'halo', name: 'Kettlebell Halo', muscle: 'Core', unit: '/ side', min: 6, max: 8, cue: 'Circle the bell tight around your head while locking your ribcage and glutes down—zero torso wobble.' },
+      { id: 'windmill', name: 'Windmill', muscle: 'Core', unit: '/ side', min: 4, max: 6, cue: 'Press bell overhead, push hips back laterally, slide free hand down the inside of your shin with eyes on bell.' },
+      { id: 'hollow_pullover', name: 'Hollow-Body Pullover', muscle: 'Core', unit: 'total', min: 8, max: 10, cue: 'Hold lower back glued to floor in a hollow hold. Arc bell overhead by the horns and pull back over chest.' },
+      { id: 'dead_bug_bell', name: 'Dead Bug with Bell', muscle: 'Core', unit: '/ side', min: 6, max: 8, cue: 'Hold bell straight over chest while extending opposite legs slowly. Never let lower back arch off the mat.' },
+    ];
+
+    const MUSCLE_GROUPS = ['All', 'Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Core', 'Full Body'];
+    const WEIGHT_PRESETS = [12, 16, 20, 24, 28, 32];
+
+    const getExerciseById = (id) => EXERCISE_POOL.find(e => e.id === id);
+
+    // =========================================================================
+    // 2. FIVE PRE-BUILT STANDARD WORKOUTS
+    // =========================================================================
+    const STANDARD_WORKOUTS = [
+      {
+        id: 'std_full_chest_arms',
+        isStandard: true,
+        name: 'Full-Body Chest & Arm Bias',
+        description: 'The original 8-move single-bell giant set heavily weighted toward chest and arms.',
+        durationMin: 20,
+        defaultRest: 90,
+        exercises: [
+          { id: 'sa_floor_press', min: 6, max: 8 },
+          { id: 'clean_rack_squat', min: 5, max: 6 },
+          { id: 'sa_bent_row', min: 6, max: 8 },
+          { id: 'offset_pushup', min: 6, max: 8 },
+          { id: 'two_hand_swing', min: 10, max: 12 },
+          { id: 'sa_ohp', min: 5, max: 6 },
+          { id: 'crush_curl', min: 8, max: 10 },
+          { id: 'oh_triceps_ext', min: 8, max: 10 },
+        ],
+      },
+      {
+        id: 'std_upper_hypertrophy',
+        isStandard: true,
+        name: 'Upper Body Hypertrophy',
+        description: 'High-tension chest, back, shoulder, biceps, and triceps giant set.',
+        durationMin: 20,
+        defaultRest: 90,
+        exercises: [
+          { id: 'crush_floor_press', min: 8, max: 12 },
+          { id: 'gorilla_row', min: 6, max: 8 },
+          { id: 'half_kneel_press', min: 6, max: 8 },
+          { id: 'offset_pushup', min: 6, max: 8 },
+          { id: 'sa_hammer_curl', min: 8, max: 10 },
+          { id: 'cg_triceps_press', min: 6, max: 10 },
+          { id: 'waiters_curl', min: 8, max: 12 },
+          { id: 'oh_triceps_ext', min: 8, max: 10 },
+        ],
+      },
+      {
+        id: 'std_core_power',
+        isStandard: true,
+        name: 'Core & Rotational Power',
+        description: 'Anti-rotation, overhead stability, halos, windmills, carries, and hinges.',
+        durationMin: 20,
+        defaultRest: 60,
+        exercises: [
+          { id: 'halo', min: 6, max: 8 },
+          { id: 'tgu', min: 2, max: 3 },
+          { id: 'windmill', min: 4, max: 6 },
+          { id: 'sa_swing', min: 8, max: 10 },
+          { id: 'suitcase_carry', min: 20, max: 30 },
+          { id: 'hollow_pullover', min: 8, max: 10 },
+          { id: 'dead_bug_bell', min: 6, max: 8 },
+        ],
+      },
+      {
+        id: 'std_legs_posterior',
+        isStandard: true,
+        name: 'Legs & Posterior Chain',
+        description: 'Strength and athletic power across hinges, squats, lunges, and lateral mobility.',
+        durationMin: 20,
+        defaultRest: 90,
+        exercises: [
+          { id: 'two_hand_swing', min: 10, max: 15 },
+          { id: 'clean_rack_squat', min: 5, max: 6 },
+          { id: 'sl_rdl', min: 6, max: 8 },
+          { id: 'reverse_lunge', min: 6, max: 8 },
+          { id: 'goblet_squat', min: 8, max: 12 },
+          { id: 'cossack_squat', min: 5, max: 8 },
+        ],
+      },
+      {
+        id: 'std_conditioning',
+        isStandard: true,
+        name: 'Conditioning & Metabolic',
+        description: 'High-output snatches, swings, high pulls, and push presses for lung capacity.',
+        durationMin: 15,
+        defaultRest: 60,
+        exercises: [
+          { id: 'sa_snatch', min: 6, max: 8 },
+          { id: 'sa_swing', min: 8, max: 10 },
+          { id: 'high_pull', min: 8, max: 10 },
+          { id: 'push_press', min: 6, max: 8 },
+          { id: 'clean_rack_squat', min: 5, max: 6 },
+          { id: 'gorilla_row', min: 6, max: 8 },
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // 3. STATE & STORAGE
     // =========================================================================
     const STORAGE_KEYS = {
-      HISTORY: 'kb_giant_set_history_v1',
-      SETTINGS: 'kb_giant_set_settings_v1',
-      PROGRESSION: 'kb_giant_set_progression_v1',
+      CUSTOM_WORKOUTS: 'kb_gs_custom_workouts_v2',
+      HISTORY: 'kb_gs_history_v2',
+      SETTINGS: 'kb_gs_settings_v2',
+      PER_WORKOUT: 'kb_gs_per_workout_state_v2',
     };
 
-    const WEIGHT_PRESETS = [12, 16, 20, 24, 28, 32];
-    const SESSION_DURATION = 20 * 60; // 20:00 in seconds
-
-    const EXERCISES = [
-      {
-        id: 'floor_press',
-        name: 'Single-Arm Floor Press',
-        range: '6–8 / side',
-        defaultReps: 7,
-        muscles: ['Chest', 'Triceps', 'Core'],
-        cue: 'Keep your free arm out for balance; brace your abs so your ribs do not twist off the floor. Pause with the triceps touching the floor before pressing up.',
-      },
-      {
-        id: 'clean_squat',
-        name: 'Clean to Goblet/Rack Squat',
-        range: '5–6 / side',
-        defaultReps: 6,
-        muscles: ['Legs', 'Core', 'Biceps'],
-        cue: 'Clean softly to the rack position, drop straight into a tall squat with elbows up. (Alternative: 8–10 two-handed Goblet Squats.)',
-      },
-      {
-        id: 'bent_row',
-        name: 'Single-Arm Bent-Over Row',
-        range: '6–8 / side',
-        defaultReps: 7,
-        muscles: ['Lats', 'Upper Back', 'Biceps'],
-        cue: 'Rest your free forearm on your front knee in a staggered stance. Pull the bell cleanly toward your hip and control the stretch.',
-      },
-      {
-        id: 'offset_pushup',
-        name: 'Offset / Staggered Push-Up',
-        range: '6–8 / side',
-        defaultReps: 7,
-        muscles: ['Chest', 'Triceps'],
-        cue: 'One hand flat on the floor, one hand on the kettlebell (ball or handle). Get a deep chest stretch and switch sides halfway.',
-      },
-      {
-        id: 'swing',
-        name: 'Two-Handed Swing (or Snatch)',
-        range: '10',
-        defaultReps: 10,
-        muscles: ['Glutes', 'Hamstrings', 'Traps'],
-        cue: 'Explosive hip snap; float the bell to chest height with zero lower-back rounding. Arms stay relaxed like ropes.',
-      },
-      {
-        id: 'ohp',
-        name: 'Single-Arm Overhead Press',
-        range: '5–6 / side',
-        defaultReps: 5,
-        muscles: ['Shoulders', 'Triceps'],
-        cue: 'Glutes tight, ribs down, fist stacked over elbow. Use a slight leg drive (Push Press) only when strict reps hit failure.',
-      },
-      {
-        id: 'crush_curl',
-        name: 'Two-Handed Crush-Grip Curl',
-        range: '8–10',
-        defaultReps: 8,
-        muscles: ['Biceps', 'Forearms'],
-        cue: 'Hold the bell by the sides of the sphere (horns up/away) and squeeze inward hard throughout the entire curl.',
-      },
-      {
-        id: 'triceps_ext',
-        name: 'Overhead Triceps Extension',
-        range: '8–10',
-        defaultReps: 8,
-        muscles: ['Triceps'],
-        cue: 'Hold the bell by the horns behind your head. Keep your torso braced, flare elbows slightly, and drive to full lockout.',
-      },
-    ];
-
-    const PROGRESSION_STEPS = [
-      {
-        id: 'step_reps',
-        title: '1. Build Reps Across 4 Rounds',
-        desc: 'Work from the bottom to the top of every rep range across 4 complete rounds within 20 minutes.',
-      },
-      {
-        id: 'step_eccentric',
-        title: '2. Slow the Eccentric (2–3s)',
-        desc: 'Add a controlled 2–3 second lowering phase on Floor Presses, Offset Push-Ups, Curls, and Triceps Extensions.',
-      },
-      {
-        id: 'step_bell',
-        title: '3. Move Up a Bell Size',
-        desc: 'Jump to the next bell (e.g., 16kg → 20kg → 24kg), drop back to 5–6 reps, and allow Push Press on Exercise 6.',
-      },
-    ];
-
-    // =========================================================================
-    // STATE
-    // =========================================================================
+    let customWorkouts = loadJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, []);
+    let historyData = loadJSON(STORAGE_KEYS.HISTORY, []);
     let settings = loadJSON(STORAGE_KEYS.SETTINGS, {
-      weight: 16,
-      defaultRest: 90,
+      activeWorkoutId: 'std_full_chest_arms',
       soundEnabled: true,
     });
-    let historyData = loadJSON(STORAGE_KEYS.HISTORY, []);
-    let progressionState = loadJSON(STORAGE_KEYS.PROGRESSION, {});
+    // Per-workout saved state: { [workoutId]: { weight: 16, reps: { exId: num } } }
+    let perWorkoutState = loadJSON(STORAGE_KEYS.PER_WORKOUT, {});
 
-    // Session state
-    let sessionTimeLeft = SESSION_DURATION;
+    // Live Session Runtime State
+    let sessionDurationSec = 20 * 60;
+    let sessionTimeLeft = sessionDurationSec;
     let sessionInterval = null;
     let isSessionRunning = false;
     let roundsCompleted = 0;
-
-    // Rest state
-    let restTimeLeft = settings.defaultRest;
-    let restTotalDuration = settings.defaultRest;
+    let restTimeLeft = 90;
+    let restTotalDuration = 90;
     let restInterval = null;
-
-    // Exercise state for current session
     let checkedExercises = {};
-    let sessionReps = {};
-    EXERCISES.forEach(ex => {
-      checkedExercises[ex.id] = false;
-      sessionReps[ex.id] = ex.defaultReps;
-    });
+    let currentWeight = 16;
+    let currentReps = {};
 
-    // Chart state
+    // Builder State
+    let editingWorkoutId = null;
+    let builderSelected = []; // [{ id, min, max }]
+    let activePoolFilter = 'All';
+
+    // History Chart State
     let progressChart = null;
-    let chartMode = 'rounds'; // 'rounds' | 'weight'
-
-    // Audio context (lazy init on user interaction)
+    let chartMode = 'rounds';
     let audioCtx = null;
 
-    // =========================================================================
-    // UTILITIES
-    // =========================================================================
     function loadJSON(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -492,29 +617,35 @@
         return fallback;
       }
     }
-
     function saveJSON(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
       } catch (e) {
-        console.error('Failed to save to localStorage:', e);
+        console.error('Storage error:', e);
       }
+    }
+
+    function getAllWorkouts() {
+      return [...customWorkouts, ...STANDARD_WORKOUTS];
+    }
+
+    function getActiveWorkout() {
+      const all = getAllWorkouts();
+      return all.find(w => w.id === settings.activeWorkoutId) || STANDARD_WORKOUTS[0];
     }
 
     function formatTime(sec) {
       const s = Math.max(0, Math.floor(sec));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     }
 
-    let toastTimeout = null;
+    let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => el.classList.add('hidden'), 2400);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
     function showConfirm(title, message, onConfirm) {
@@ -522,119 +653,284 @@
       document.getElementById('confirmTitle').textContent = title;
       document.getElementById('confirmMessage').textContent = message;
       modal.classList.remove('hidden');
-
-      const cancelBtn = document.getElementById('confirmCancelBtn');
-      const okBtn = document.getElementById('confirmOkBtn');
-
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        cancelBtn.onclick = null;
-        okBtn.onclick = null;
-      };
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => {
-        cleanup();
-        onConfirm();
-      };
+      const cleanup = () => modal.classList.add('hidden');
+      document.getElementById('confirmCancelBtn').onclick = cleanup;
+      document.getElementById('confirmOkBtn').onclick = () => { cleanup(); onConfirm(); };
     }
 
-    // Web Audio API Beep Generator
     function playBeep(type = 'short') {
       if (!settings.soundEnabled) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const playTone = (freq, startOffset, duration) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.001, audioCtx.currentTime + startOffset);
-          gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + startOffset + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(audioCtx.currentTime + startOffset);
-          osc.stop(audioCtx.currentTime + startOffset + duration + 0.02);
+        const tone = (freq, start, dur) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0.001, audioCtx.currentTime + start);
+          g.gain.exponentialRampToValueAtTime(0.24, audioCtx.currentTime + start + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(audioCtx.currentTime + start);
+          o.stop(audioCtx.currentTime + start + dur + 0.02);
         };
+        if (type === 'restEnd') { tone(880, 0, 0.16); tone(1046.5, 0.2, 0.28); }
+        else if (type === 'sessionEnd') { tone(523.25, 0, 0.18); tone(659.25, 0.2, 0.18); tone(783.99, 0.4, 0.4); }
+        else { tone(660, 0, 0.12); }
+      } catch {}
+    }
 
-        if (type === 'restEnd') {
-          playTone(880, 0, 0.16);
-          playTone(1046.5, 0.2, 0.28);
-        } else if (type === 'sessionEnd') {
-          playTone(523.25, 0, 0.18);
-          playTone(659.25, 0.2, 0.18);
-          playTone(783.99, 0.4, 0.42);
-        } else {
-          playTone(660, 0, 0.12);
-        }
-      } catch (e) {
-        console.warn('Audio error:', e);
+    // =========================================================================
+    // 4. PROGRESSION WIZARD LOGIC
+    // =========================================================================
+    function renderWizard(workout) {
+      const card = document.getElementById('wizardCard');
+      const badge = document.getElementById('wizardBadge');
+      const meta = document.getElementById('wizardMeta');
+      const title = document.getElementById('wizardTitle');
+      const hint = document.getElementById('wizardHint');
+      const iconBox = document.getElementById('wizardIconBox');
+
+      const logs = historyData.filter(h => h.workoutId === workout.id);
+
+      // Default / First-time baseline
+      if (logs.length === 0) {
+        card.className = 'rounded-2xl p-4 border bg-sky-500/10 border-sky-500/40';
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300';
+        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 mt-0.5';
+        meta.textContent = '0 sessions';
+        title.textContent = 'Baseline Session';
+        hint.textContent = 'Pick a weight that leaves ~2 clean reps in the tank and aim for the bottom of each rep range today.';
+        return;
+      }
+
+      const last = logs[0];
+      const lastWeight = Number(last.weight);
+      const lastRounds = Number(last.rounds || 0);
+      const prevSameWeight = logs.filter(l => Number(l.weight) === lastWeight);
+
+      // Check how many exercises hit max rep target in last session
+      let maxedCount = 0;
+      let totalAvgReps = 0;
+      workout.exercises.forEach(item => {
+        const rep = last.reps && last.reps[item.id] != null ? last.reps[item.id] : item.min;
+        if (rep >= item.max) maxedCount++;
+        totalAvgReps += rep;
+      });
+      const avgReps = (totalAvgReps / Math.max(1, workout.exercises.length)).toFixed(1);
+      const allMaxed = maxedCount >= workout.exercises.length;
+      meta.textContent = `Last: ${lastWeight}kg • ${lastRounds} rds`;
+
+      if (allMaxed && lastRounds >= 4 && prevSameWeight.length >= 2) {
+        // Ready to jump up a weight!
+        card.className = 'rounded-2xl p-4 border bg-emerald-500/15 border-emerald-500/50';
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300';
+        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mt-0.5';
+        title.textContent = `Time to move up from ${lastWeight} kg!`;
+        hint.textContent = `You've consistently maxed reps for 4+ rounds. Bump up to the next bell (e.g. ${lastWeight + 4} kg) and drop back to the bottom of each rep range.`;
+      } else if (allMaxed && lastRounds < 4) {
+        // Shave rest timer
+        card.className = 'rounded-2xl p-4 border bg-amber-500/15 border-amber-500/50';
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300';
+        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5';
+        title.textContent = 'Push Your Density (Cut Rest)';
+        hint.textContent = `Strong weight and reps at ${lastWeight} kg! Try shaving 15–30s off your rest timer to push toward 4 full rounds in ${workout.durationMin} minutes.`;
+      } else if (allMaxed) {
+        // Ready for slow eccentric tempo
+        card.className = 'rounded-2xl p-4 border bg-purple-500/15 border-purple-500/40';
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-500/25 text-purple-300';
+        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 mt-0.5';
+        title.textContent = 'Reps Dialed In — Slow the Tempo';
+        hint.textContent = `Every exercise hit max reps at ${lastWeight} kg! Before jumping up a bell size, try a slow 2–3s lowering phase (eccentric) on presses, curls, and extensions.`;
+      } else {
+        // Still climbing reps
+        card.className = 'rounded-2xl p-4 border bg-amber-500/10 border-amber-500/40';
+        badge.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+        iconBox.className = 'w-9 h-9 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5';
+        title.textContent = `Climb Your Reps (${lastWeight} kg)`;
+        hint.textContent = `Last time you averaged ${avgReps} reps (${maxedCount}/${workout.exercises.length} maxed). Aim to add +1 rep on 1–2 exercises today.`;
       }
     }
 
     // =========================================================================
-    // TAB NAVIGATION
+    // 5. ACTIVE WORKOUT LOADING & RENDERING
     // =========================================================================
-    function switchTab(tabName) {
-      ['workout', 'history', 'guide'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+    function loadActiveWorkoutIntoSession(resetTimer = true) {
+      const w = getActiveWorkout();
+      settings.activeWorkoutId = w.id;
+      saveJSON(STORAGE_KEYS.SETTINGS, settings);
+
+      // Load saved per-workout weight & reps
+      const saved = perWorkoutState[w.id] || {};
+      currentWeight = saved.weight != null ? Number(saved.weight) : 16;
+      currentReps = {};
+      checkedExercises = {};
+      w.exercises.forEach(item => {
+        currentReps[item.id] = saved.reps && saved.reps[item.id] != null ? saved.reps[item.id] : item.min;
+        checkedExercises[item.id] = false;
       });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('text-amber-400', active);
-        btn.classList.toggle('text-slate-400', !active);
-      });
-      if (tabName === 'history') renderHistory();
-      if (tabName === 'guide') renderGuide();
+
+      if (resetTimer) {
+        clearInterval(sessionInterval);
+        isSessionRunning = false;
+        sessionDurationSec = (w.durationMin || 20) * 60;
+        sessionTimeLeft = sessionDurationSec;
+        roundsCompleted = 0;
+        restTotalDuration = w.defaultRest || 90;
+        stopRestTimer();
+        document.getElementById('timerStartPauseText').textContent = 'Start Workout';
+        document.getElementById('playIcon').classList.remove('hidden');
+        document.getElementById('pauseIcon').classList.add('hidden');
+      }
+
+      renderWorkoutDropdown();
+      document.getElementById('activeWorkoutDesc').textContent = w.description || `${w.durationMin} min • ${w.defaultRest}s rest • ${w.exercises.length} exercises`;
+      renderWizard(w);
+      renderSessionTimer();
+      renderWeightControls();
+      renderExerciseList();
     }
 
-    // =========================================================================
-    // SOUND TOGGLE
-    // =========================================================================
-    function updateSoundIcon() {
-      document.getElementById('soundOnIcon').classList.toggle('hidden', !settings.soundEnabled);
-      document.getElementById('soundOffIcon').classList.toggle('hidden', settings.soundEnabled);
+    function persistCurrentWorkoutState() {
+      const w = getActiveWorkout();
+      perWorkoutState[w.id] = {
+        weight: currentWeight,
+        reps: { ...currentReps },
+      };
+      saveJSON(STORAGE_KEYS.PER_WORKOUT, perWorkoutState);
     }
 
-    // =========================================================================
-    // WEIGHT SELECTOR
-    // =========================================================================
-    function renderWeightPresets() {
+    function renderWorkoutDropdown() {
+      const sel = document.getElementById('activeWorkoutSelect');
+      const all = getAllWorkouts();
+      sel.innerHTML = '';
+      all.forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = `${w.isStandard ? '' : '★ '}${w.name} (${w.durationMin}m)`;
+        if (w.id === settings.activeWorkoutId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderWeightControls() {
+      document.getElementById('selectedWeightBadge').textContent = `${currentWeight} kg`;
       const container = document.getElementById('weightPresetContainer');
       container.innerHTML = '';
-      document.getElementById('selectedWeightBadge').textContent = `${settings.weight} kg`;
-
       WEIGHT_PRESETS.forEach(w => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const active = Number(settings.weight) === w;
+        const active = Number(currentWeight) === w;
         btn.className = active
-          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 border border-amber-400 shadow-sm'
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 border border-amber-400'
           : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
         btn.textContent = `${w}kg`;
         btn.onclick = () => {
-          settings.weight = w;
-          saveJSON(STORAGE_KEYS.SETTINGS, settings);
-          renderWeightPresets();
-          showToast(`Bell set to ${w} kg`);
+          currentWeight = w;
+          persistCurrentWorkoutState();
+          renderWeightControls();
         };
         container.appendChild(btn);
       });
     }
 
-    // =========================================================================
-    // SESSION & REST TIMERS
-    // =========================================================================
     function renderSessionTimer() {
+      const w = getActiveWorkout();
       document.getElementById('sessionTimerDisplay').textContent = formatTime(sessionTimeLeft);
-      const pct = ((SESSION_DURATION - sessionTimeLeft) / SESSION_DURATION) * 100;
+      const pct = ((sessionDurationSec - sessionTimeLeft) / Math.max(1, sessionDurationSec)) * 100;
       document.getElementById('sessionProgressBar').style.width = `${Math.min(100, Math.max(0, pct))}%`;
       document.getElementById('roundCountLabel').textContent = roundsCompleted;
-      document.getElementById('restBtnDurationLabel').textContent = `${settings.defaultRest}s`;
+      document.getElementById('restBtnDurationLabel').textContent = `${w.defaultRest || 90}s`;
     }
 
+    function renderExerciseList() {
+      const w = getActiveWorkout();
+      const list = document.getElementById('exerciseList');
+      list.innerHTML = '';
+      let doneCount = 0;
+
+      w.exercises.forEach((item, idx) => {
+        const meta = getExerciseById(item.id);
+        if (!meta) return;
+        const isDone = !!checkedExercises[item.id];
+        if (isDone) doneCount++;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border transition-all ${
+          isDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-[#111827] border-slate-800'
+        }`;
+
+        card.innerHTML = `
+          <div class="p-3.5 flex items-start gap-3">
+            <button type="button" data-check="${item.id}"
+              class="mt-0.5 w-7 h-7 shrink-0 rounded-xl border-2 flex items-center justify-center transition ${
+                isDone ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 bg-slate-900 text-transparent hover:border-amber-400'
+              }">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold leading-snug ${isDone ? 'text-emerald-300 line-through decoration-emerald-500/60' : 'text-white'}">
+                ${idx + 1}. ${meta.name}
+              </p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25">
+                  ${item.min}–${item.max} ${meta.unit}
+                </span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${meta.muscle}</span>
+              </div>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-semibold text-slate-400 mr-1">Target:</span>
+                  <button type="button" data-dec="${item.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">−</button>
+                  <span class="w-8 text-center text-sm font-extrabold tabular-nums text-white">${currentReps[item.id]}</span>
+                  <button type="button" data-inc="${item.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">+</button>
+                </div>
+                <button type="button" data-cue="${item.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1">
+                  Cue
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform cue-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+              <div id="cue-${item.id}" class="cue-content">
+                <div class="cue-inner">
+                  <p class="mt-2.5 text-xs text-slate-300 leading-relaxed bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+                    ${meta.cue}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      document.getElementById('checkedCount').textContent = doneCount;
+      document.getElementById('totalExCount').textContent = w.exercises.length;
+
+      list.querySelectorAll('[data-check]').forEach(b => b.onclick = () => {
+        checkedExercises[b.dataset.check] = !checkedExercises[b.dataset.check];
+        renderExerciseList();
+      });
+      list.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => {
+        const id = b.dataset.dec;
+        currentReps[id] = Math.max(1, (currentReps[id] || 1) - 1);
+        persistCurrentWorkoutState();
+        renderExerciseList();
+      });
+      list.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
+        const id = b.dataset.inc;
+        currentReps[id] = Math.min(100, (currentReps[id] || 1) + 1);
+        persistCurrentWorkoutState();
+        renderExerciseList();
+      });
+      list.querySelectorAll('[data-cue]').forEach(b => b.onclick = () => {
+        const el = document.getElementById(`cue-${b.dataset.cue}`);
+        el.classList.toggle('open');
+        b.querySelector('.cue-arrow').classList.toggle('rotate-180');
+      });
+    }
+
+    // Timer Functions
     function toggleSessionTimer() {
       if (isSessionRunning) {
         clearInterval(sessionInterval);
@@ -643,7 +939,7 @@
         document.getElementById('playIcon').classList.remove('hidden');
         document.getElementById('pauseIcon').classList.add('hidden');
       } else {
-        if (sessionTimeLeft <= 0) sessionTimeLeft = SESSION_DURATION;
+        if (sessionTimeLeft <= 0) sessionTimeLeft = sessionDurationSec;
         isSessionRunning = true;
         document.getElementById('timerStartPauseText').textContent = 'Pause';
         document.getElementById('playIcon').classList.add('hidden');
@@ -659,33 +955,18 @@
             document.getElementById('playIcon').classList.remove('hidden');
             document.getElementById('pauseIcon').classList.add('hidden');
             playBeep('sessionEnd');
-            showToast('20:00 complete! Great work!');
+            showToast('Time is up! Great session.');
           }
         }, 1000);
       }
     }
 
-    function resetSessionTimer() {
-      clearInterval(sessionInterval);
-      isSessionRunning = false;
-      sessionTimeLeft = SESSION_DURATION;
-      roundsCompleted = 0;
-      document.getElementById('timerStartPauseText').textContent = 'Start Workout';
-      document.getElementById('playIcon').classList.remove('hidden');
-      document.getElementById('pauseIcon').classList.add('hidden');
-      stopRestTimer();
-      renderSessionTimer();
-      showToast('Session timer reset');
-    }
-
-    function startRestTimer(duration = settings.defaultRest) {
+    function startRestTimer(duration) {
       stopRestTimer();
       restTotalDuration = duration;
       restTimeLeft = duration;
-      const bar = document.getElementById('restBar');
-      bar.classList.remove('hidden');
+      document.getElementById('restBar').classList.remove('hidden');
       renderRestTimer();
-
       restInterval = setInterval(() => {
         restTimeLeft--;
         renderRestTimer();
@@ -699,7 +980,7 @@
 
     function renderRestTimer() {
       document.getElementById('restTimerDisplay').textContent = formatTime(restTimeLeft);
-      const pct = (restTimeLeft / restTotalDuration) * 100;
+      const pct = (restTimeLeft / Math.max(1, restTotalDuration)) * 100;
       document.getElementById('restProgressBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
     }
 
@@ -710,237 +991,319 @@
     }
 
     // =========================================================================
-    // EXERCISE LIST
+    // 6. WORKOUTS LIBRARY & CUSTOM BUILDER
     // =========================================================================
-    function renderExercises() {
-      const list = document.getElementById('exerciseList');
-      list.innerHTML = '';
-      let doneCount = 0;
+    function switchBuilderSubTab(mode) {
+      const isLib = mode === 'library';
+      document.getElementById('builderLibraryView').classList.toggle('hidden', !isLib);
+      document.getElementById('builderCreateView').classList.toggle('hidden', isLib);
+      document.getElementById('subTabLibraryBtn').className = isLib
+        ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+        : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
+      document.getElementById('subTabCreateBtn').className = !isLib
+        ? 'py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+        : 'py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition';
 
-      EXERCISES.forEach((ex, idx) => {
-        const isDone = !!checkedExercises[ex.id];
-        if (isDone) doneCount++;
+      if (isLib) renderWorkoutLibrary();
+      else { renderBuilderSelected(); renderExercisePool(); }
+    }
 
-        const card = document.createElement('div');
-        card.className = `rounded-2xl border transition-all ${
-          isDone
-            ? 'bg-emerald-500/10 border-emerald-500/40'
-            : 'bg-[#1e293b] border-slate-700/60'
-        }`;
+    function renderWorkoutLibrary() {
+      const custEl = document.getElementById('customWorkoutsList');
+      const stdEl = document.getElementById('standardWorkoutsList');
 
-        card.innerHTML = `
-          <div class="p-3.5 flex items-start gap-3">
-            <!-- Checkbox Button -->
-            <button type="button" data-check="${ex.id}"
-              class="mt-0.5 w-7 h-7 shrink-0 rounded-xl border-2 flex items-center justify-center transition ${
-                isDone
-                  ? 'bg-emerald-500 border-emerald-400 text-slate-950'
-                  : 'border-slate-600 bg-slate-900/60 text-transparent hover:border-amber-400'
-              }">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-            </button>
+      custEl.innerHTML = '';
+      if (customWorkouts.length === 0) {
+        custEl.innerHTML = `<div class="bg-[#111827] rounded-2xl p-4 border border-dashed border-slate-700 text-center text-xs text-slate-400">No custom workouts yet. Tap <strong>+ Build Custom</strong> above to design your own!</div>`;
+      } else {
+        customWorkouts.forEach(w => custEl.appendChild(createLibraryCard(w, true)));
+      }
 
-            <!-- Info -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <p class="text-sm font-bold leading-snug ${isDone ? 'text-emerald-300 line-through decoration-emerald-500/60' : 'text-white'}">
-                    ${idx + 1}. ${ex.name}
-                  </p>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25">
-                      ${ex.range}
-                    </span>
-                    ${ex.muscles.map(m => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${m}</span>`).join('')}
-                  </div>
-                </div>
-              </div>
+      stdEl.innerHTML = '';
+      STANDARD_WORKOUTS.forEach(w => stdEl.appendChild(createLibraryCard(w, false)));
+    }
 
-              <!-- Controls Row: Rep Adjuster & Form Cue Toggle -->
-              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-700/50">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-semibold text-slate-400 mr-1">Target:</span>
-                  <button type="button" data-dec="${ex.id}" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-700">−</button>
-                  <span class="w-7 text-center text-sm font-extrabold tabular-nums text-white">${sessionReps[ex.id]}</span>
-                  <button type="button" data-inc="${ex.id}" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-700">+</button>
-                </div>
+    function createLibraryCard(w, isCustom) {
+      const isActive = w.id === settings.activeWorkoutId;
+      const card = document.createElement('div');
+      card.className = `rounded-2xl p-3.5 border transition ${
+        isActive ? 'bg-amber-500/10 border-amber-500/50' : 'bg-[#111827] border-slate-800'
+      }`;
+      const sessionsCount = historyData.filter(h => h.workoutId === w.id).length;
 
-                <button type="button" data-cue="${ex.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400 flex items-center gap-1 transition">
-                  Form Cue
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform cue-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-
-              <!-- Collapsible Form Cue -->
-              <div id="cue-${ex.id}" class="cue-content">
-                <div class="cue-inner">
-                  <p class="mt-2.5 text-xs text-slate-300 leading-relaxed bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/50">
-                    ${ex.cue}
-                  </p>
-                </div>
-              </div>
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-sm font-extrabold text-white">${isCustom ? '★ ' : ''}${w.name}</p>
+            <p class="text-xs text-slate-400 mt-0.5">${w.description || ''}</p>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.exercises.length} moves</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.durationMin} min</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${w.defaultRest}s rest</span>
+              ${sessionsCount ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${sessionsCount} logged</span>` : ''}
             </div>
           </div>
-        `;
-        list.appendChild(card);
-      });
+          <button type="button" data-use="${w.id}"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${
+              isActive ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
+            }">
+            ${isActive ? 'Active' : 'Start'}
+          </button>
+        </div>
+        <div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-800/80">
+          <button type="button" data-dup="${w.id}" class="text-[11px] font-bold text-slate-400 hover:text-amber-400">Duplicate</button>
+          ${isCustom ? `
+            <button type="button" data-edit="${w.id}" class="text-[11px] font-bold text-slate-400 hover:text-white">Edit</button>
+            <button type="button" data-del="${w.id}" class="text-[11px] font-bold text-red-400 hover:text-red-300 ml-auto">Delete</button>
+          ` : ''}
+        </div>
+      `;
 
-      document.getElementById('checkedCount').textContent = doneCount;
-
-      // Wire events
-      list.querySelectorAll('[data-check]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.check;
-          checkedExercises[id] = !checkedExercises[id];
-          renderExercises();
-        };
-      });
-      list.querySelectorAll('[data-dec]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.dec;
-          sessionReps[id] = Math.max(1, sessionReps[id] - 1);
-          renderExercises();
-        };
-      });
-      list.querySelectorAll('[data-inc]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.inc;
-          sessionReps[id] = Math.min(50, sessionReps[id] + 1);
-          renderExercises();
-        };
-      });
-      list.querySelectorAll('[data-cue]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.cue;
-          const el = document.getElementById(`cue-${id}`);
-          el.classList.toggle('open');
-          btn.querySelector('.cue-arrow').classList.toggle('rotate-180');
-        };
-      });
-    }
-
-    function resetExerciseCheckboxes() {
-      EXERCISES.forEach(ex => { checkedExercises[ex.id] = false; });
-      renderExercises();
-    }
-
-    // =========================================================================
-    // SAVE SESSION
-    // =========================================================================
-    function finishAndSaveSession() {
-      const elapsedSec = SESSION_DURATION - sessionTimeLeft;
-      const note = document.getElementById('sessionNotes').value.trim();
-      const entry = {
-        id: Date.now(),
-        date: new Date().toISOString(),
-        weight: Number(settings.weight),
-        rounds: roundsCompleted,
-        elapsedSec,
-        reps: { ...sessionReps },
-        note,
+      card.querySelector('[data-use]').onclick = () => {
+        settings.activeWorkoutId = w.id;
+        loadActiveWorkoutIntoSession(true);
+        switchTab('workout');
+        showToast(`Loaded: ${w.name}`);
       };
-
-      historyData.unshift(entry);
-      saveJSON(STORAGE_KEYS.HISTORY, historyData);
-      document.getElementById('sessionNotes').value = '';
-      playBeep('sessionEnd');
-      showToast('Session saved to Progress!');
-      resetExerciseCheckboxes();
-      switchTab('history');
+      card.querySelector('[data-dup]').onclick = () => {
+        const copy = {
+          ...JSON.parse(JSON.stringify(w)),
+          id: 'cust_' + Date.now(),
+          isStandard: false,
+          name: `${w.name} (Copy)`,
+        };
+        customWorkouts.unshift(copy);
+        saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+        renderWorkoutLibrary();
+        renderWorkoutDropdown();
+        showToast('Workout duplicated!');
+      };
+      if (isCustom) {
+        card.querySelector('[data-edit]').onclick = () => {
+          editingWorkoutId = w.id;
+          document.getElementById('builderFormTitle').textContent = 'Edit Custom Workout';
+          document.getElementById('cancelEditBtn').classList.remove('hidden');
+          document.getElementById('builderNameInput').value = w.name;
+          document.getElementById('builderDescInput').value = w.description || '';
+          document.getElementById('builderDurationSelect').value = String(w.durationMin || 20);
+          document.getElementById('builderRestSelect').value = String(w.defaultRest || 90);
+          builderSelected = JSON.parse(JSON.stringify(w.exercises));
+          switchBuilderSubTab('create');
+        };
+        card.querySelector('[data-del]').onclick = () => {
+          showConfirm('Delete Workout?', `Remove "${w.name}" from your custom workouts?`, () => {
+            customWorkouts = customWorkouts.filter(c => c.id !== w.id);
+            saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+            if (settings.activeWorkoutId === w.id) {
+              settings.activeWorkoutId = STANDARD_WORKOUTS[0].id;
+              loadActiveWorkoutIntoSession(true);
+            }
+            renderWorkoutLibrary();
+            showToast('Custom workout deleted');
+          });
+        };
+      }
+      return card;
     }
 
-    // =========================================================================
-    // HISTORY & CHART
-    // =========================================================================
-    function renderHistory() {
-      // Summary Stats
-      const totalSessions = historyData.length;
-      const totalRounds = historyData.reduce((sum, s) => sum + (s.rounds || 0), 0);
-      const bestRounds = historyData.reduce((max, s) => Math.max(max, s.rounds || 0), 0);
+    function resetBuilderForm() {
+      editingWorkoutId = null;
+      builderSelected = [];
+      document.getElementById('builderFormTitle').textContent = 'Create Custom Workout';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('builderNameInput').value = '';
+      document.getElementById('builderDescInput').value = '';
+      document.getElementById('builderDurationSelect').value = '20';
+      document.getElementById('builderRestSelect').value = '90';
+    }
 
-      document.getElementById('statTotalSessions').textContent = totalSessions;
-      document.getElementById('statCurrentWeight').textContent = `${settings.weight} kg`;
-      document.getElementById('statBestRounds').textContent = bestRounds;
-      document.getElementById('statTotalRounds').textContent = totalRounds;
-
-      // Chart
-      renderChart();
-
-      // List
-      const list = document.getElementById('historyList');
-      list.innerHTML = '';
-      if (historyData.length === 0) {
-        list.innerHTML = `
-          <div class="bg-[#1e293b] rounded-2xl p-6 border border-slate-700/60 text-center">
-            <p class="text-sm font-semibold text-slate-300">No sessions logged yet</p>
-            <p class="text-xs text-slate-500 mt-1">Hit "Finish &amp; Save Session" after a workout to track your gains.</p>
-          </div>
-        `;
+    function renderBuilderSelected() {
+      document.getElementById('builderSelectedCount').textContent = builderSelected.length;
+      const el = document.getElementById('builderSelectedList');
+      el.innerHTML = '';
+      if (builderSelected.length === 0) {
+        el.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Tap <strong>+ Add</strong> on exercises below to build your giant set.</p>`;
         return;
       }
 
-      historyData.forEach(s => {
+      builderSelected.forEach((item, idx) => {
+        const meta = getExerciseById(item.id);
+        if (!meta) return;
+        const row = document.createElement('div');
+        row.className = 'bg-slate-900 rounded-xl p-2.5 border border-slate-800 space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-white truncate">${idx + 1}. ${meta.name}</p>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-up="${idx}" class="w-6 h-6 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">↑</button>
+              <button type="button" data-dn="${idx}" class="w-6 h-6 rounded bg-slate-800 text-slate-300 hover:text-white text-xs">↓</button>
+              <button type="button" data-rm="${idx}" class="w-6 h-6 rounded bg-red-500/15 text-red-400 hover:bg-red-500/25 text-xs">✕</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span>Reps:</span>
+            <input type="number" min="1" max="100" value="${item.min}" data-min="${idx}" class="w-12 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-white text-center font-bold" />
+            <span>to</span>
+            <input type="number" min="1" max="100" value="${item.max}" data-max="${idx}" class="w-12 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-white text-center font-bold" />
+            <span>${meta.unit}</span>
+          </div>
+        `;
+        el.appendChild(row);
+      });
+
+      el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.up);
+        if (i > 0) { [builderSelected[i - 1], builderSelected[i]] = [builderSelected[i], builderSelected[i - 1]]; renderBuilderSelected(); }
+      });
+      el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.dn);
+        if (i < builderSelected.length - 1) { [builderSelected[i + 1], builderSelected[i]] = [builderSelected[i], builderSelected[i + 1]]; renderBuilderSelected(); }
+      });
+      el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+        builderSelected.splice(Number(b.dataset.rm), 1);
+        renderBuilderSelected();
+      });
+      el.querySelectorAll('[data-min]').forEach(inp => inp.onchange = () => {
+        builderSelected[Number(inp.dataset.min)].min = Math.max(1, parseInt(inp.value) || 1);
+      });
+      el.querySelectorAll('[data-max]').forEach(inp => inp.onchange = () => {
+        builderSelected[Number(inp.dataset.max)].max = Math.max(1, parseInt(inp.value) || 1);
+      });
+    }
+
+    function renderExercisePool() {
+      const chips = document.getElementById('poolFilterChips');
+      chips.innerHTML = '';
+      MUSCLE_GROUPS.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = activePoolFilter === m;
+        btn.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${
+          active ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+        }`;
+        btn.textContent = m;
+        btn.onclick = () => { activePoolFilter = m; renderExercisePool(); };
+        chips.appendChild(btn);
+      });
+
+      const list = document.getElementById('exercisePoolList');
+      list.innerHTML = '';
+      const filtered = activePoolFilter === 'All'
+        ? EXERCISE_POOL
+        : EXERCISE_POOL.filter(e => e.muscle === activePoolFilter);
+
+      filtered.forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-slate-900/70 rounded-xl p-2.5 border border-slate-800';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate">${e.name}</p>
+            <p class="text-[10px] text-slate-400">${e.muscle} • ${e.min}–${e.max} ${e.unit}</p>
+          </div>
+          <button type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30">
+            + Add
+          </button>
+        `;
+        row.querySelector('button').onclick = () => {
+          builderSelected.push({ id: e.id, min: e.min, max: e.max });
+          renderBuilderSelected();
+          showToast(`Added ${e.name}`);
+        };
+        list.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // 7. HISTORY, CHART & BACKUP
+    // =========================================================================
+    function renderHistoryFilter() {
+      const sel = document.getElementById('historyFilterSelect');
+      const prev = sel.value || 'ALL';
+      sel.innerHTML = `<option value="ALL">All Workouts</option>`;
+      getAllWorkouts().forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = `${w.isStandard ? '' : '★ '}${w.name}`;
+        sel.appendChild(opt);
+      });
+      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
+    }
+
+    function renderHistory() {
+      renderHistoryFilter();
+      const filterId = document.getElementById('historyFilterSelect').value;
+      const filtered = filterId === 'ALL' ? historyData : historyData.filter(h => h.workoutId === filterId);
+
+      // Stats
+      const total = filtered.length;
+      const topW = filtered.reduce((m, s) => Math.max(m, Number(s.weight || 0)), 0);
+      const avgR = total ? (filtered.reduce((a, s) => a + Number(s.rounds || 0), 0) / total).toFixed(1) : '0';
+      const lastStr = total ? new Date(filtered[0].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—';
+
+      document.getElementById('statTotalSessions').textContent = total;
+      document.getElementById('statTopWeight').textContent = `${topW} kg`;
+      document.getElementById('statAvgRounds').textContent = avgR;
+      document.getElementById('statLastSession').textContent = lastStr;
+
+      renderChart(filtered);
+
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-[#111827] rounded-2xl p-6 border border-slate-800 text-center text-xs text-slate-400">No logged sessions for this filter yet.</div>`;
+        return;
+      }
+
+      filtered.forEach(s => {
         const d = new Date(s.date);
         const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const timeStr = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
         const card = document.createElement('div');
-        card.className = 'bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/60 space-y-2';
+        card.className = 'bg-[#111827] rounded-2xl p-3.5 border border-slate-800 space-y-2';
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div>
-              <p class="text-sm font-extrabold text-white">${dateStr} <span class="text-xs font-medium text-slate-400">• ${timeStr}</span></p>
-              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <p class="text-sm font-extrabold text-white">${s.workoutName || 'KB Giant Set'}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${dateStr}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">${s.weight} kg</span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">${s.rounds} Round${s.rounds === 1 ? '' : 's'}</span>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 tabular-nums">${formatTime(s.elapsedSec || 0)}</span>
               </div>
             </div>
-            <button type="button" data-del="${s.id}" aria-label="Delete session"
-              class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <button type="button" data-del="${s.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             </button>
           </div>
-          ${s.note ? `<p class="text-xs text-slate-300 bg-slate-900/60 rounded-xl px-3 py-2 border border-slate-700/50">${s.note}</p>` : ''}
+          ${s.note ? `<p class="text-xs text-slate-300 bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-800">${s.note}</p>` : ''}
         `;
-        list.appendChild(card);
-      });
-
-      list.querySelectorAll('[data-del]').forEach(btn => {
-        btn.onclick = () => {
-          const id = Number(btn.dataset.del);
-          showConfirm('Delete Session?', 'This will permanently remove this workout from your history.', () => {
-            historyData = historyData.filter(item => item.id !== id);
+        card.querySelector('[data-del]').onclick = () => {
+          showConfirm('Delete Session?', 'Remove this session from your progress log?', () => {
+            historyData = historyData.filter(item => item.id !== s.id);
             saveJSON(STORAGE_KEYS.HISTORY, historyData);
             renderHistory();
+            renderWizard(getActiveWorkout());
             showToast('Session deleted');
           });
         };
+        list.appendChild(card);
       });
     }
 
-    function renderChart() {
+    function renderChart(filtered) {
       const canvas = document.getElementById('progressChart');
-      const emptyMsg = document.getElementById('chartEmptyMsg');
-
-      if (progressChart) {
-        progressChart.destroy();
-        progressChart = null;
-      }
-
-      if (historyData.length === 0) {
+      const empty = document.getElementById('chartEmptyMsg');
+      if (progressChart) { progressChart.destroy(); progressChart = null; }
+      if (filtered.length === 0 || typeof Chart === 'undefined') {
         canvas.classList.add('hidden');
-        emptyMsg.classList.remove('hidden');
+        empty.classList.remove('hidden');
+        if (typeof Chart === 'undefined') empty.textContent = 'Chart unavailable offline (history still saved locally).';
         return;
       }
-
       canvas.classList.remove('hidden');
-      emptyMsg.classList.add('hidden');
+      empty.classList.add('hidden');
 
-      // Chronological order (oldest -> newest)
-      const ordered = [...historyData].reverse().slice(-15);
-      const labels = ordered.map(s =>
-        new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-      );
+      const ordered = [...filtered].reverse().slice(-15);
+      const labels = ordered.map(s => new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
       const values = ordered.map(s => (chartMode === 'rounds' ? s.rounds : s.weight));
       const color = chartMode === 'rounds' ? '#10b981' : '#f59e0b';
 
@@ -949,7 +1312,7 @@
         data: {
           labels,
           datasets: [{
-            label: chartMode === 'rounds' ? 'Rounds Completed' : 'Bell Weight (kg)',
+            label: chartMode === 'rounds' ? 'Rounds' : 'Weight (kg)',
             data: values,
             borderColor: color,
             backgroundColor: chartMode === 'rounds' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
@@ -965,161 +1328,167 @@
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              borderColor: '#334155',
-              borderWidth: 1,
-              titleColor: '#f8fafc',
-              bodyColor: color,
-              padding: 10,
-            },
+            tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1, titleColor: '#f8fafc', bodyColor: color },
           },
           scales: {
-            x: {
-              grid: { color: 'rgba(148,163,184,0.08)' },
-              ticks: { color: '#94a3b8', font: { size: 10 } },
-            },
-            y: {
-              beginAtZero: true,
-              grid: { color: 'rgba(148,163,184,0.08)' },
-              ticks: { color: '#94a3b8', font: { size: 10 }, precision: 0 },
-            },
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', font: { size: 10 }, precision: 0 } },
           },
         },
       });
     }
 
     // =========================================================================
-    // PROGRESSION GUIDE
+    // 8. NAVIGATION & INIT
     // =========================================================================
-    function renderGuide() {
-      // Rest timer options
-      document.querySelectorAll('.rest-opt').forEach(btn => {
-        const val = Number(btn.dataset.rest);
-        const active = settings.defaultRest === val;
-        btn.className = `rest-opt py-2.5 rounded-xl text-sm font-bold border transition ${
-          active
-            ? 'bg-amber-500 text-slate-950 border-amber-400'
-            : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-        }`;
-        btn.onclick = () => {
-          settings.defaultRest = val;
-          saveJSON(STORAGE_KEYS.SETTINGS, settings);
-          renderGuide();
-          renderSessionTimer();
-          showToast(`Default rest set to ${val}s`);
-        };
+    function switchTab(tabName) {
+      ['workout', 'builder', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
       });
-
-      // Checklist
-      const container = document.getElementById('progressionChecklist');
-      container.innerHTML = '';
-      PROGRESSION_STEPS.forEach(step => {
-        const done = !!progressionState[step.id];
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `w-full text-left p-3.5 rounded-xl border flex items-start gap-3 transition ${
-          done
-            ? 'bg-emerald-500/10 border-emerald-500/40'
-            : 'bg-slate-900/60 border-slate-700/60 hover:border-slate-600'
-        }`;
-        card.innerHTML = `
-          <div class="mt-0.5 w-6 h-6 shrink-0 rounded-lg border-2 flex items-center justify-center ${
-            done ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 text-transparent'
-          }">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-          <div>
-            <p class="text-sm font-bold ${done ? 'text-emerald-300 line-through' : 'text-white'}">${step.title}</p>
-            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">${step.desc}</p>
-          </div>
-        `;
-        card.onclick = () => {
-          progressionState[step.id] = !progressionState[step.id];
-          saveJSON(STORAGE_KEYS.PROGRESSION, progressionState);
-          renderGuide();
-        };
-        container.appendChild(card);
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-amber-400', active);
+        btn.classList.toggle('text-slate-400', !active);
       });
+      if (tabName === 'builder') renderWorkoutLibrary();
+      if (tabName === 'history') renderHistory();
     }
 
-    // =========================================================================
-    // INIT & EVENT LISTENERS
-    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      // Tab navigation
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.onclick = () => switchTab(btn.dataset.tab);
-      });
+      // Bottom Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
+      document.getElementById('goToBuilderQuickBtn').onclick = () => switchTab('builder');
 
-      // Sound toggle
-      updateSoundIcon();
+      // Builder sub-tabs
+      document.getElementById('subTabLibraryBtn').onclick = () => switchBuilderSubTab('library');
+      document.getElementById('subTabCreateBtn').onclick = () => switchBuilderSubTab('create');
+      document.getElementById('cancelEditBtn').onclick = () => { resetBuilderForm(); switchBuilderSubTab('library'); };
+
+      // Save Custom Workout
+      document.getElementById('saveCustomWorkoutBtn').onclick = () => {
+        const name = document.getElementById('builderNameInput').value.trim();
+        if (!name) return showToast('Please enter a workout name');
+        if (builderSelected.length === 0) return showToast('Add at least 1 exercise');
+
+        const wObj = {
+          id: editingWorkoutId || ('cust_' + Date.now()),
+          isStandard: false,
+          name,
+          description: document.getElementById('builderDescInput').value.trim(),
+          durationMin: Number(document.getElementById('builderDurationSelect').value) || 20,
+          defaultRest: Number(document.getElementById('builderRestSelect').value) || 90,
+          exercises: JSON.parse(JSON.stringify(builderSelected)),
+        };
+
+        if (editingWorkoutId) {
+          customWorkouts = customWorkouts.map(c => (c.id === editingWorkoutId ? wObj : c));
+        } else {
+          customWorkouts.unshift(wObj);
+        }
+        saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+        settings.activeWorkoutId = wObj.id;
+        resetBuilderForm();
+        loadActiveWorkoutIntoSession(true);
+        switchBuilderSubTab('library');
+        showToast('Custom workout saved!');
+      };
+
+      // Active Workout Dropdown
+      document.getElementById('activeWorkoutSelect').onchange = (e) => {
+        settings.activeWorkoutId = e.target.value;
+        loadActiveWorkoutIntoSession(true);
+        showToast(`Switched to ${getActiveWorkout().name}`);
+      };
+
+      // Sound Toggle
+      const syncSoundIcon = () => {
+        document.getElementById('soundOnIcon').classList.toggle('hidden', !settings.soundEnabled);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', settings.soundEnabled);
+      };
+      syncSoundIcon();
       document.getElementById('soundToggleBtn').onclick = () => {
         settings.soundEnabled = !settings.soundEnabled;
         saveJSON(STORAGE_KEYS.SETTINGS, settings);
-        updateSoundIcon();
+        syncSoundIcon();
         showToast(settings.soundEnabled ? 'Audio beeps ON' : 'Audio beeps OFF');
       };
 
-      // Custom weight
-      document.getElementById('applyCustomWeightBtn').onclick = () => {
-        const val = parseFloat(document.getElementById('customWeightInput').value);
-        if (!val || val <= 0) return showToast('Enter a valid weight');
-        settings.weight = val;
-        saveJSON(STORAGE_KEYS.SETTINGS, settings);
-        document.getElementById('customWeightInput').value = '';
-        renderWeightPresets();
-        showToast(`Bell set to ${val} kg`);
+      // Weight +/-
+      document.getElementById('weightDecBtn').onclick = () => {
+        currentWeight = Math.max(2, currentWeight - 2);
+        persistCurrentWorkoutState();
+        renderWeightControls();
+      };
+      document.getElementById('weightIncBtn').onclick = () => {
+        currentWeight = Math.min(100, currentWeight + 2);
+        persistCurrentWorkoutState();
+        renderWeightControls();
       };
 
-      // Timer controls
+      // Timers
       document.getElementById('timerStartPauseBtn').onclick = toggleSessionTimer;
-      document.getElementById('timerResetBtn').onclick = resetSessionTimer;
-
-      // Round complete + auto rest
+      document.getElementById('timerResetBtn').onclick = () => loadActiveWorkoutIntoSession(true);
       document.getElementById('logRoundBtn').onclick = () => {
         roundsCompleted++;
         renderSessionTimer();
-        resetExerciseCheckboxes();
-        startRestTimer(settings.defaultRest);
+        Object.keys(checkedExercises).forEach(k => checkedExercises[k] = false);
+        renderExerciseList();
+        startRestTimer(getActiveWorkout().defaultRest || 90);
         playBeep('short');
-        showToast(`Round ${roundsCompleted} logged! Rest started.`);
+        showToast(`Round ${roundsCompleted} logged!`);
       };
-
-      document.getElementById('openRestBtn').onclick = () => startRestTimer(settings.defaultRest);
-      document.getElementById('restAdd15Btn').onclick = () => {
-        restTimeLeft += 15;
-        restTotalDuration += 15;
-        renderRestTimer();
-      };
+      document.getElementById('openRestBtn').onclick = () => startRestTimer(getActiveWorkout().defaultRest || 90);
+      document.getElementById('restAdd15Btn').onclick = () => { restTimeLeft += 15; restTotalDuration += 15; renderRestTimer(); };
       document.getElementById('restSkipBtn').onclick = () => stopRestTimer();
 
-      // Checkboxes reset
       document.getElementById('resetChecksBtn').onclick = () => {
-        resetExerciseCheckboxes();
-        showToast('Checkboxes cleared');
+        Object.keys(checkedExercises).forEach(k => checkedExercises[k] = false);
+        renderExerciseList();
       };
 
-      // Save session
-      document.getElementById('finishSaveBtn').onclick = finishAndSaveSession;
+      // Finish & Save Session
+      document.getElementById('finishSaveBtn').onclick = () => {
+        const w = getActiveWorkout();
+        const entry = {
+          id: Date.now(),
+          workoutId: w.id,
+          workoutName: w.name,
+          date: new Date().toISOString(),
+          weight: Number(currentWeight),
+          rounds: roundsCompleted,
+          elapsedSec: sessionDurationSec - sessionTimeLeft,
+          reps: { ...currentReps },
+          note: document.getElementById('sessionNotes').value.trim(),
+        };
+        historyData.unshift(entry);
+        saveJSON(STORAGE_KEYS.HISTORY, historyData);
+        persistCurrentWorkoutState();
+        document.getElementById('sessionNotes').value = '';
+        playBeep('sessionEnd');
+        showToast('Session saved!');
+        renderWizard(w);
+        switchTab('history');
+      };
 
-      // Chart toggles
+      // History Controls
+      document.getElementById('historyFilterSelect').onchange = () => renderHistory();
       document.getElementById('chartRoundsBtn').onclick = () => {
         chartMode = 'rounds';
         document.getElementById('chartRoundsBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950';
         document.getElementById('chartWeightBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
-        renderChart();
+        renderHistory();
       };
       document.getElementById('chartWeightBtn').onclick = () => {
         chartMode = 'weight';
         document.getElementById('chartWeightBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950';
         document.getElementById('chartRoundsBtn').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white';
-        renderChart();
+        renderHistory();
       };
 
-      // Export & Clear
+      // Export JSON
       document.getElementById('exportDataBtn').onclick = () => {
-        const blob = new Blob([JSON.stringify({ settings, historyData, progressionState }, null, 2)], { type: 'application/json' });
+        const payload = { customWorkouts, historyData, settings, perWorkoutState };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1128,19 +1497,47 @@
         URL.revokeObjectURL(url);
         showToast('Backup exported');
       };
+
+      // Import JSON
+      document.getElementById('importDataInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (Array.isArray(data.customWorkouts)) customWorkouts = data.customWorkouts;
+            if (Array.isArray(data.historyData)) historyData = data.historyData;
+            if (data.settings) settings = { ...settings, ...data.settings };
+            if (data.perWorkoutState) perWorkoutState = data.perWorkoutState;
+            saveJSON(STORAGE_KEYS.CUSTOM_WORKOUTS, customWorkouts);
+            saveJSON(STORAGE_KEYS.HISTORY, historyData);
+            saveJSON(STORAGE_KEYS.SETTINGS, settings);
+            saveJSON(STORAGE_KEYS.PER_WORKOUT, perWorkoutState);
+            loadActiveWorkoutIntoSession(true);
+            renderHistory();
+            showToast('Backup imported successfully!');
+          } catch {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      // Clear History
       document.getElementById('clearDataBtn').onclick = () => {
-        showConfirm('Clear All History?', 'This will delete all saved workout sessions from this device.', () => {
+        showConfirm('Clear All History?', 'This permanently deletes all logged workout sessions.', () => {
           historyData = [];
           saveJSON(STORAGE_KEYS.HISTORY, historyData);
           renderHistory();
+          renderWizard(getActiveWorkout());
           showToast('History cleared');
         });
       };
 
-      // Initial render
-      renderWeightPresets();
-      renderSessionTimer();
-      renderExercises();
+      // Boot
+      loadActiveWorkoutIntoSession(true);
     });
   </script>
 </body>
