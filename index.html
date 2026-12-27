@@ -1,77 +1,533 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kettlebell Superset Trainer</title>
-  <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KB Superset" />
+  <title>Kettlebell Superset Trainer</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+
   <style>
-    body { -webkit-tap-highlight-color: transparent; }
+    * { -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #020617;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .cue-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.2s ease;
+    }
+    .cue-content.open { grid-template-rows: 1fr; }
+    .cue-inner { overflow: hidden; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim { animation: slideUp 0.2s ease-out forwards; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-amber-500 selection:text-slate-950">
+<body class="min-h-screen bg-slate-950 text-slate-100 pb-28">
 
   <!-- Visible On-Screen Error Catcher -->
   <div id="errorBanner" class="hidden fixed top-0 left-0 right-0 z-[100] bg-red-900/95 border-b border-red-500 text-red-100 px-4 py-3 text-xs font-mono shadow-lg">
     <div class="flex items-start justify-between gap-2">
       <div id="errorText" class="break-words"></div>
-      <button onclick="document.getElementById('errorBanner').classList.add('hidden')" class="px-2 py-0.5 bg-red-800 rounded text-red-100 shrink-0">Dismiss</button>
+      <button type="button" onclick="document.getElementById('errorBanner').classList.add('hidden')" class="px-2 py-0.5 bg-red-800 rounded text-red-100 shrink-0">Dismiss</button>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-emerald-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-xl transition-opacity"></div>
+  <!-- Sticky Top Header (Automatically hidden during Active Round Board) -->
+  <header id="appHeader" class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8.5 8a3.5 3.5 0 1 1 7 0"/>
+            <path d="M6.5 9.5a6.5 6.5 0 1 0 11 0 3 3 0 0 0-2.5-1.5H9a3 3 0 0 0-2.5 1.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-none text-white">Kettlebell Superset Trainer</h1>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Hands-Free Round Board</p>
+        </div>
+      </div>
 
-  <!-- Top Header (auto-hidden during Active Round) -->
-  <header id="appHeader" class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
-    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-amber-400 truncate">Kettlebell Superset Trainer</h1>
-      <nav class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
-        <button data-tab="workout" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Workout</button>
-        <button data-tab="workouts" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Workouts</button>
-        <button data-tab="progress" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Progress</button>
-      </nav>
+      <button id="soundToggleBtn" type="button" aria-label="Toggle Audio Beeps"
+        class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-amber-400 transition">
+        <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="soundOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
     </div>
   </header>
 
-  <!-- Main Content Mount -->
-  <main id="appMain" class="max-w-xl mx-auto px-4 py-4 space-y-4"></main>
+  <main class="max-w-lg mx-auto px-4 pt-3.5 space-y-3.5">
 
-  <!-- Sticky Active Round Footer -->
-  <div id="stickyRoundFooter" class="hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur border-t border-slate-800 px-4 py-3">
-    <div class="max-w-xl mx-auto flex items-center gap-3">
-      <div class="shrink-0 text-left">
-        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Session</div>
-        <div id="footerSessionTime" class="text-base font-extrabold tabular-nums text-amber-400">20:00</div>
+    <!-- Subtle Dismissible Migration Banner -->
+    <div id="migrationBanner" class="hidden rounded-2xl px-3.5 py-2.5 border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-between gap-2">
+      <p id="migrationBannerText" class="text-xs font-semibold text-emerald-200 leading-snug"></p>
+      <button id="dismissMigrationBtn" type="button" class="shrink-0 p-1 rounded-lg text-emerald-300 hover:bg-emerald-500/20" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- ==================== TAB 1: WORKOUT ==================== -->
+    <section id="tab-workout" class="space-y-3.5">
+
+      <!-- STATE A: OVERVIEW CONTROLS -->
+      <div id="overviewControls" class="space-y-3.5">
+        <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Workout</span>
+            <button id="goToBuilderQuickBtn" type="button" class="text-[11px] font-bold text-amber-400 hover:text-amber-300">
+              + Build / Switch
+            </button>
+          </div>
+          <select id="activeWorkoutSelect"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+          </select>
+          <p id="activeWorkoutDesc" class="text-xs text-slate-400 mt-1.5 leading-relaxed"></p>
+        </div>
+
+        <!-- Progression Wizard Banner -->
+        <div id="wizardCard" class="rounded-2xl p-3.5 border bg-amber-500/10 border-amber-500/35 space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <div class="w-8 h-8 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mt-0.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Progression Wizard</span>
+                <span id="wizardMeta" class="text-[10px] font-semibold text-slate-400"></span>
+              </div>
+              <h2 id="wizardTitle" class="text-sm font-extrabold text-white mt-0.5">Ready for your baseline session</h2>
+              <p id="wizardHint" class="text-xs text-slate-300 mt-0.5 leading-relaxed"></p>
+            </div>
+          </div>
+          <div id="wizardActionRow" class="hidden pt-2 border-t border-amber-500/20 flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold text-amber-200/80">Optional — leave as-is if not tapped</span>
+            <button id="wizardApplyBtn" type="button"
+              class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-95">
+              Apply Suggestion
+            </button>
+          </div>
+        </div>
+
+        <!-- Session Timer + Setup Card -->
+        <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3">
+          <div class="text-center">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Session Timer</p>
+            <div id="idleTimerPreview" class="text-5xl font-black tracking-tight tabular-nums font-mono text-white">20:00</div>
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-800/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Target Length</span>
+              <div class="flex items-center gap-1.5">
+                <button id="durDecBtn" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">−</button>
+                <span id="targetDurationLabel" class="text-xs font-black text-amber-400 w-14 text-center tabular-nums">20 min</span>
+                <button id="durIncBtn" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">+</button>
+              </div>
+            </div>
+            <div id="durationPresetContainer" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Default Rest</span>
+            <div class="flex gap-1.5">
+              <button type="button" data-rest-preset="60" class="rest-preset-btn px-3 py-1 rounded-lg text-xs font-bold border transition">60s</button>
+              <button type="button" data-rest-preset="90" class="rest-preset-btn px-3 py-1 rounded-lg text-xs font-bold border transition">90s</button>
+              <button type="button" data-rest-preset="120" class="rest-preset-btn px-3 py-1 rounded-lg text-xs font-bold border transition">120s</button>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-800/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kettlebell Weight</span>
+              <div class="flex items-center gap-1.5">
+                <button id="weightDecBtn" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">−</button>
+                <span id="selectedWeightBadge" class="text-xs font-black text-amber-400 w-12 text-center tabular-nums">16 kg</span>
+                <button id="weightIncBtn" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">+</button>
+              </div>
+            </div>
+            <div id="weightPresetContainer" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <button id="startWorkoutBtn" type="button"
+            class="w-full py-4 rounded-2xl font-black text-base bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-[0.98] shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 fill-current" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Start Workout
+          </button>
+        </div>
       </div>
-      <button id="completeRoundBtn" class="flex-1 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-extrabold py-2.5 sm:py-3 rounded-xl text-sm sm:text-base shadow-lg transition">
-        Complete Round 1 &amp; Start Rest
+
+      <!-- STATE B & C: ACTIVE SESSION BAR / REST TIMER BAR -->
+      <div id="activeSessionHeader" class="hidden space-y-2.5">
+        <div class="bg-slate-900 rounded-2xl px-3.5 py-2.5 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="liveTimerDisplay" class="text-2xl font-black font-mono tabular-nums text-white">20:00</span>
+            <span id="overtimeBadge" class="hidden text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 animate-pulse">OT</span>
+            <span id="liveRoundBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              Round 1
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="livePauseBtn" type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              Pause
+            </button>
+            <button id="liveFinishBtn" type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">
+              Finish
+            </button>
+          </div>
+        </div>
+
+        <div id="restTimerBar" class="hidden bg-amber-500/15 border border-amber-500/50 rounded-2xl p-3.5 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-wider text-amber-300">Rest Timer • 5s Clean Sine Cues</p>
+              <p id="restCountdownDisplay" class="text-4xl font-black font-mono tabular-nums text-white leading-none mt-1">01:30</p>
+            </div>
+            <button id="skipRestBtn" type="button"
+              class="px-4 py-3 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-95">
+              Skip Rest /<br/>Next Round
+            </button>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950/70 rounded-full mt-3 overflow-hidden">
+            <div id="restProgressBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 100%;"></div>
+          </div>
+          <p class="text-xs font-semibold text-amber-100/90 mt-2.5 text-center">
+            Catch your breath — only adjust exercises where you missed target.
+          </p>
+        </div>
+      </div>
+
+      <!-- EXERCISE BOARD -->
+      <div class="space-y-1.5">
+        <div id="boardHeaderRow" class="flex items-center justify-between px-1">
+          <h3 id="boardTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            Exercises (8)
+          </h3>
+          <span id="boardHint" class="text-[10px] font-semibold text-slate-500">Tap name for form cue &amp; demo</span>
+        </div>
+        <div id="exerciseBoard" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Notes & Finish -->
+      <div id="finishSection" class="hidden bg-slate-900 rounded-2xl p-3.5 border border-slate-800 space-y-2.5">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400" for="sessionNotes">
+          Session Notes (optional)
+        </label>
+        <textarea id="sessionNotes" rows="2" placeholder="e.g., Slow 3s eccentric on presses, strong Round 3..."
+          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 resize-none"></textarea>
+        <button id="finishSaveBtn" type="button"
+          class="w-full py-3.5 rounded-xl font-black text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition active:scale-[0.98] shadow-lg shadow-emerald-500/20">
+          Finish &amp; Save Session
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: WORKOUTS & BUILDER ==================== -->
+    <section id="tab-builder" class="hidden space-y-4">
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-2xl border border-slate-800">
+        <button id="subTabLibraryBtn" type="button" class="py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition">
+          My Workouts
+        </button>
+        <button id="subTabCreateBtn" type="button" class="py-2.5 rounded-xl text-xs font-extrabold text-slate-400 hover:text-white transition">
+          + Build Custom
+        </button>
+      </div>
+
+      <div id="builderLibraryView" class="space-y-4">
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-2">Custom Workouts</h3>
+          <div id="customWorkoutsList" class="space-y-2.5"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-2">5 Standard Workouts</h3>
+          <div id="standardWorkoutsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <div id="builderCreateView" class="hidden space-y-4">
+        <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 id="builderFormTitle" class="text-sm font-extrabold text-white">Create Custom Workout</h2>
+            <button id="cancelEditBtn" type="button" class="hidden text-xs font-bold text-slate-400 hover:text-white">Cancel Edit</button>
+          </div>
+          <input id="builderNameInput" type="text" placeholder="Workout Name (e.g. Saturday Arm Blast)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <input id="builderDescInput" type="text" placeholder="Short description (optional)"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Duration</label>
+              <select id="builderDurationSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-white">
+                <option value="10">10 min</option>
+                <option value="15">15 min</option>
+                <option value="20" selected>20 min</option>
+                <option value="25">25 min</option>
+                <option value="30">30 min</option>
+                <option value="40">40 min</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Default Rest</label>
+              <select id="builderRestSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-white">
+                <option value="60">60 sec</option>
+                <option value="90" selected>90 sec</option>
+                <option value="120">120 sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+              Selected (<span id="builderSelectedCount">0</span>)
+            </h3>
+            <button id="autoOrderBtn" type="button"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition flex items-center gap-1.5">
+              Auto-Order for Flow
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">Sorts by posture: Floor → Hinge → Standing → Overhead</p>
+          <div id="builderSelectedList" class="space-y-2"></div>
+          <button id="saveCustomWorkoutBtn" type="button"
+            class="w-full mt-2 py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            Save Workout
+          </button>
+        </div>
+
+        <!-- Add Custom Exercise Card -->
+        <div class="bg-slate-900 rounded-2xl p-4 border border-amber-500/30 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">+ Add Your Own Exercise</h3>
+            <button id="toggleNewExerciseBtn" type="button" class="text-[11px] font-bold text-slate-300 hover:text-white">Show Form</button>
+          </div>
+          <div id="newExerciseForm" class="hidden space-y-2.5 pt-1">
+            <input id="newExName" type="text" placeholder="Exercise name (e.g. Goblet Calf Raise)"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <input id="newExCue" type="text" placeholder="Short description / form cue"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <input id="newExYoutube" type="url" placeholder="YouTube demo URL (optional)"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="newExMuscle" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
+                <option value="Full Body">Full Body</option>
+                <option value="Chest">Chest</option>
+                <option value="Back">Back</option>
+                <option value="Shoulders">Shoulders</option>
+                <option value="Legs">Legs</option>
+                <option value="Arms">Arms</option>
+                <option value="Core">Core</option>
+              </select>
+              <select id="newExPosture" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
+                <option value="floor">Floor</option>
+                <option value="hinge">Hinge</option>
+                <option value="standing" selected>Standing</option>
+                <option value="overhead">Overhead</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-300">
+              <input id="newExUnilateral" type="checkbox" class="accent-amber-500" />
+              Unilateral (/side)
+            </label>
+            <button id="saveNewExerciseBtn" type="button"
+              class="w-full py-2.5 rounded-xl font-extrabold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              Save Exercise to Pool
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 space-y-3">
+          <h3 id="poolTitleCount" class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Exercise Pool (30 Moves)</h3>
+          <div id="poolFilterChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          <div id="exercisePoolList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PROGRESS ==================== -->
+    <section id="tab-history" class="hidden space-y-4">
+
+      <div class="bg-slate-900 rounded-2xl p-4 border border-sky-500/35 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Backup &amp; Restore</h2>
+            <p id="storageSummaryText" class="text-[11px] font-semibold text-sky-300 mt-0.5">0 custom workouts • 0 sessions saved locally</p>
+          </div>
+          <span class="shrink-0 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Safe Key
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportDataBtn" type="button"
+            class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition active:scale-[0.98]">
+            Export Backup (.json)
+          </button>
+          <label class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition text-center cursor-pointer active:scale-[0.98]">
+            Import Backup (.json)
+            <input id="importDataInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <p class="text-[10px] text-slate-400 leading-relaxed">
+          All data is saved under the permanent key <code class="text-slate-300">kb_giant_set_data</code>. Exporting a backup lets you restore anytime if you clear browser data or switch phones.
+        </p>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl p-3 border border-slate-800 flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 pl-1">Filter:</span>
+        <select id="historyFilterSelect"
+          class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500">
+          <option value="ALL">All Workouts</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sessions</p>
+          <p id="statTotalSessions" class="text-2xl font-black tabular-nums text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Top Weight</p>
+          <p id="statTopWeight" class="text-2xl font-black tabular-nums text-amber-400 mt-1">0 kg</p>
+        </div>
+        <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg % Target</p>
+          <p id="statAvgPct" class="text-2xl font-black tabular-nums text-emerald-400 mt-1">—</p>
+        </div>
+        <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg Rounds</p>
+          <p id="statAvgRounds" class="text-2xl font-black tabular-nums text-white mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <h2 class="text-sm font-bold text-white">Progress Trend</h2>
+          <div class="flex gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+            <button id="chartRoundsBtn" type="button" class="px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950">Rounds</button>
+            <button id="chartWeightBtn" type="button" class="px-2 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white">Weight</button>
+            <button id="chartPctBtn" type="button" class="px-2 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white">% Hit</button>
+          </div>
+        </div>
+        <div class="relative h-48 w-full">
+          <canvas id="progressChart"></canvas>
+        </div>
+        <p id="chartEmptyMsg" class="hidden text-center text-xs text-slate-400 py-8">
+          Complete &amp; save a session to view your progress chart!
+        </p>
+      </div>
+
+      <div class="space-y-2.5">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 px-1">Session Log</h2>
+        <div id="historyList" class="space-y-2.5"></div>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl p-3.5 border border-slate-800">
+        <button id="clearDataBtn" type="button"
+          class="w-full py-2.5 rounded-xl text-xs font-bold bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/40 transition">
+          Clear All History
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Action Bar for Active Round Mode -->
+  <div id="stickyRoundActionBar" class="hidden fixed bottom-16 inset-x-0 z-30 px-4 pb-1.5 pt-2 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent">
+    <div class="max-w-lg mx-auto">
+      <button id="completeRoundBtn" type="button"
+        class="w-full py-2.5 sm:py-3 px-4 rounded-xl font-black text-sm sm:text-base bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-300/60 transition active:scale-[0.98] shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="completeRoundBtnText" class="truncate">Complete Round 1 &amp; Start Rest (90s)</span>
       </button>
     </div>
   </div>
 
-  <!-- Load Modules in Order -->
+  <!-- Fixed Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-lg mx-auto grid grid-cols-3">
+      <button type="button" data-tab="workout" class="nav-btn py-3 flex flex-col items-center gap-1 text-amber-400 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="text-[10px] font-bold uppercase tracking-wider">Workout</span>
+      </button>
+      <button type="button" data-tab="builder" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="text-[10px] font-bold uppercase tracking-wider">Workouts</span>
+      </button>
+      <button type="button" data-tab="history" class="nav-btn py-3 flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="text-[10px] font-bold uppercase tracking-wider">Progress</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-white">Are you sure?</h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 mt-1.5"></p>
+      <div class="grid grid-cols-2 gap-2 mt-5">
+        <button id="confirmCancelBtn" type="button" class="py-2.5 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="py-2.5 rounded-xl text-sm font-bold bg-red-500 hover:bg-red-400 text-slate-950">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-bold shadow-2xl whitespace-nowrap toast-anim"></div>
+
+  <!-- Modular Scripts -->
   <script src="data.js"></script>
   <script src="storage.js"></script>
   <script src="audio.js"></script>
   <script src="timers.js"></script>
   <script src="ui.js"></script>
   <script src="main.js"></script>
-
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.warn('Service worker registration failed:', err);
-        });
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
   </script>
