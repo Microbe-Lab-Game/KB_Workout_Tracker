@@ -1,7 +1,7 @@
 {
-  "name": "KB Giant Set",
-  "short_name": "KB Giant Set",
-  "description": "Hands-free kettlebell giant set workout tracker.",
+  "name": "Kettlebell Superset Trainer",
+  "short_name": "KB Superset",
+  "description": "Hands-free kettlebell superset and giant set workout tracker.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
