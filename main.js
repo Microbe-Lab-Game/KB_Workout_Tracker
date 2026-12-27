@@ -467,12 +467,14 @@ window.addEventListener('error', (event) => {
     KB.UI.renderHistory(app);
     KB.UI.updateStorageSummary(app.appData);
 
-    // Seed initial history entry so Android back-swipe stays inside the app
-    history.replaceState({ tab: 'workout', subTab: 'library' }, '');
-
+    // Place a root guard behind the opening screenso swiping back never leaves a blank page
+    history.replaceState({ root: true }, '');
+    history.pushState({ tab: 'workout', subTab: 'library' }, '');
+    
     window.addEventListener('popstate', (event) => {
       const st = event.state;
-      if (!st || !st.tab) {
+      if (!st || st.root || !st.tab) {
+        history.pushState({ tab: 'workout', subTab: 'library' }, '');
         app.switchTab('workout', true);
         return;
       }
