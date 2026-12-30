@@ -9,17 +9,6 @@ KB.UI = {
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   },
 
-  isValidYoutubeUrl(url) {
-    if (!url) return false;
-    return /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[\w-]+/i.test(url.trim());
-  },
-
-  normalizeUrl(url) {
-    const t = (url || '').trim();
-    if (!t) return '';
-    return /^https?:\/\//i.test(t) ? t : `https://${t}`;
-  },
-
   showToast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
@@ -53,21 +42,31 @@ KB.UI = {
     el.textContent = `${cCount} custom workout${cCount === 1 ? '' : 's'} • ${eCount} custom move${eCount === 1 ? '' : 's'} • ${hCount} session${hCount === 1 ? '' : 's'}`;
   },
 
+  getDiagramSrc(itemId, appData) {
+    const meta = (appData.exerciseMeta && appData.exerciseMeta[itemId]) || {};
+    return meta.diagramSrc || '';
+  },
+
   renderCueDrawer(itemId, cueText, app) {
-    const meta = (app.appData.exerciseMeta && app.appData.exerciseMeta[itemId]) || {};
-    const ytUrl = meta.youtubeUrl ? this.normalizeUrl(meta.youtubeUrl) : '';
+    const diagramSrc = this.getDiagramSrc(itemId, app.appData);
     return `
-      <div class="mt-2 text-xs text-slate-300 bg-slate-950/80 rounded-lg p-2.5 border border-slate-800 space-y-2">
+      <div class="mt-2 text-xs text-slate-300 bg-slate-950/80 rounded-lg p-2.5 border border-slate-800 space-y-2.5">
         <p class="leading-relaxed">${cueText || 'No description added yet.'}</p>
+        ${diagramSrc ? `
+          <div class="rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
+            <img src="${diagramSrc}" alt="Exercise diagram" class="w-full max-h-64 object-contain bg-slate-950 cursor-pointer" data-zoom-img="${itemId}" />
+          </div>` : ''}
         <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-          ${ytUrl ? `
-            <a href="${ytUrl}" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/35 text-[11px] font-bold">
-              ▶ Watch Demo
-            </a>` : `<span class="text-[10px] text-slate-500">No video link yet</span>`}
-          <button type="button" data-edit-yt="${itemId}" class="text-[11px] font-bold text-sky-400 hover:text-sky-300">
-            ${ytUrl ? 'Edit Link' : '+ Add YouTube Link'}
-          </button>
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-bold">
+              ${diagramSrc ? 'Replace Image' : '+ Upload Diagram'}
+              <input type="file" accept="image/*" data-upload-diagram="${itemId}" class="hidden" />
+            </label>
+            <button type="button" data-path-diagram="${itemId}" class="text-[11px] font-bold text-slate-400 hover:text-amber-300">
+              ${diagramSrc ? 'Edit Path' : 'Set Path/URL'}
+            </button>
+          </div>
+          ${diagramSrc ? `<button type="button" data-rm-diagram="${itemId}" class="text-[11px] font-bold text-red-400 hover:text-red-300">Remove</button>` : ''}
         </div>
       </div>`;
   },
@@ -79,24 +78,69 @@ KB.UI = {
         if (el) el.classList.toggle('open');
       };
     });
-    container.querySelectorAll('[data-edit-yt]').forEach(btn => {
+
+    // Tap image to open in a new view/tab for closer inspection
+    container.querySelectorAll('[data-zoom-img]').forEach(img => {
+      img.onclick = (e) => {
+        e.stopPropagation();
+        window.open(img.src, '_blank', 'noopener');
+      };
+    });
+
+    // Set relative path (e.g. diagrams/goblet-squat.png) or external URL
+    container.querySelectorAll('[data-path-diagram]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        const id = btn.dataset.editYt;
-        const cur = (app.appData.exerciseMeta && app.appData.exerciseMeta[id]?.youtubeUrl) || '';
-        const input = window.prompt('Paste YouTube demo URL (leave blank to remove):', cur);
+        const id = btn.dataset.pathDiagram;
+        const cur = this.getDiagramSrc(id, app.appData);
+        const input = window.prompt('Enter diagram path or URL (e.g. diagrams/goblet-squat.png):', cur.startsWith('data:') ? '' : cur);
         if (input === null) return;
         const trimmed = input.trim();
-        if (trimmed && !this.isValidYoutubeUrl(trimmed)) {
-          this.showToast('Please enter a valid YouTube URL');
-          return;
-        }
         app.appData.exerciseMeta = app.appData.exerciseMeta || {};
-        if (trimmed) app.appData.exerciseMeta[id] = { ...(app.appData.exerciseMeta[id] || {}), youtubeUrl: this.normalizeUrl(trimmed) };
-        else if (app.appData.exerciseMeta[id]) delete app.appData.exerciseMeta[id].youtubeUrl;
+        if (trimmed) {
+          app.appData.exerciseMeta[id] = { ...(app.appData.exerciseMeta[id] || {}), diagramSrc: trimmed };
+        } else if (app.appData.exerciseMeta[id]) {
+          delete app.appData.exerciseMeta[id].diagramSrc;
+        }
         KB.saveStore(app.appData);
         this.renderExerciseBoard(app);
-        this.showToast(trimmed ? 'YouTube link saved!' : 'YouTube link removed');
+        this.showToast(trimmed ? 'Diagram saved!' : 'Diagram removed');
+      };
+    });
+
+    // Upload image file directly from phone into localStorage
+    container.querySelectorAll('[data-upload-diagram]').forEach(inp => {
+      inp.onchange = (e) => {
+        e.stopPropagation();
+        const file = e.target.files[0];
+        if (!file) return;
+        const id = inp.dataset.uploadDiagram;
+        const reader = new FileReader();
+        reader.onload = () => {
+          app.appData.exerciseMeta = app.appData.exerciseMeta || {};
+          app.appData.exerciseMeta[id] = { ...(app.appData.exerciseMeta[id] || {}), diagramSrc: reader.result };
+          try {
+            KB.saveStore(app.appData);
+            this.renderExerciseBoard(app);
+            this.showToast('Diagram uploaded!');
+          } catch {
+            this.showToast('Image too large — try a smaller file or repo path');
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+    });
+
+    container.querySelectorAll('[data-rm-diagram]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.rmDiagram;
+        if (app.appData.exerciseMeta && app.appData.exerciseMeta[id]) {
+          delete app.appData.exerciseMeta[id].diagramSrc;
+          KB.saveStore(app.appData);
+          this.renderExerciseBoard(app);
+          this.showToast('Diagram removed');
+        }
       };
     });
   },
@@ -300,13 +344,13 @@ KB.UI = {
     const hintEl = document.getElementById('boardHint');
     if (isRound) {
       titleEl.textContent = `Round ${app.currentRound} Board (${w.exercises.length} Moves)`;
-      hintEl.textContent = 'No mid-round tapping • Tap name for cue';
+      hintEl.textContent = 'No mid-round tapping • Tap name for diagram';
     } else if (isRest) {
       titleEl.textContent = 'Log Missed Reps (If Any)';
       hintEl.textContent = 'Untouched = target hit';
     } else {
       titleEl.textContent = `Exercises (${w.exercises.length})`;
-      hintEl.textContent = 'Tap name for form cue & demo';
+      hintEl.textContent = 'Tap name for form cue & diagram';
     }
 
     this.renderLiveTimerDisplays(app);
@@ -649,12 +693,46 @@ KB.UI = {
               ${timeBadge}
             </div>
           </div>
-          <button type="button" data-del="${s.id}" aria-label="Delete session" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-edit-sess="${s.id}" aria-label="Edit session" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-400 hover:bg-amber-500/10">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+            <button type="button" data-del="${s.id}" aria-label="Delete session" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+          </div>
         </div>
         ${s.note ? `<p class="text-xs text-slate-300 bg-slate-950/80 rounded-xl px-3 py-2 border border-slate-800">${s.note}</p>` : ''}
       `;
+
+      // Edit completed session (rounds, weight, % target, notes)
+      card.querySelector('[data-edit-sess]').onclick = () => {
+        const newRounds = window.prompt('Edit completed rounds:', String(s.roundsCompleted || 0));
+        if (newRounds === null) return;
+        const parsedRounds = Math.max(0, parseInt(newRounds, 10));
+        if (!Number.isNaN(parsedRounds)) s.roundsCompleted = parsedRounds;
+
+        const newWeight = window.prompt('Edit kettlebell weight (kg):', String(s.bellWeight || 16));
+        if (newWeight !== null) {
+          const parsedWeight = Math.max(1, parseInt(newWeight, 10));
+          if (!Number.isNaN(parsedWeight)) s.bellWeight = parsedWeight;
+        }
+
+        const newPct = window.prompt('Edit % of target reps completed (0–100):', String(typeof s.completionPct === 'number' ? s.completionPct : 100));
+        if (newPct !== null && newPct.trim() !== '') {
+          const parsedPct = Math.min(100, Math.max(0, parseInt(newPct, 10)));
+          if (!Number.isNaN(parsedPct)) s.completionPct = parsedPct;
+        }
+
+        const newNote = window.prompt('Edit session note (leave blank to clear):', s.note || '');
+        if (newNote !== null) s.note = newNote.trim();
+
+        KB.saveStore(app.appData);
+        this.renderHistory(app);
+        this.renderWizard(app);
+        this.showToast('Session updated!');
+      };
+
       card.querySelector('[data-del]').onclick = () => {
         this.showConfirm('Delete Session?', 'Remove this session from your log?', () => {
           app.appData.history = app.appData.history.filter(item => item.id !== s.id);
