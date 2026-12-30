@@ -44,32 +44,41 @@ KB.UI = {
 
   getDiagramSrc(itemId, appData) {
     const meta = (appData.exerciseMeta && appData.exerciseMeta[itemId]) || {};
-    return meta.diagramSrc || '';
+    if (meta.diagramSrc) return meta.diagramSrc;
+    // Built-in exercises automatically look inside diagrams/<id>.png
+    const isBuiltIn = KB.EXERCISE_POOL.some(e => e.id === itemId);
+    return isBuiltIn ? `diagrams/${itemId}.png` : '';
   },
 
   renderCueDrawer(itemId, cueText, app) {
+    const isBuiltIn = KB.EXERCISE_POOL.some(e => e.id === itemId);
+    const meta = (app.appData.exerciseMeta && app.appData.exerciseMeta[itemId]) || {};
     const diagramSrc = this.getDiagramSrc(itemId, app.appData);
     return `
       <div class="mt-2 text-xs text-slate-300 bg-slate-950/80 rounded-lg p-2.5 border border-slate-800 space-y-2.5">
         <p class="leading-relaxed">${cueText || 'No description added yet.'}</p>
         ${diagramSrc ? `
           <div class="rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
-            <img src="${diagramSrc}" alt="Exercise diagram" class="w-full max-h-64 object-contain bg-slate-950 cursor-pointer" data-zoom-img="${itemId}" />
+            <img src="${diagramSrc}" alt="Exercise diagram" loading="lazy"
+              onerror="this.parentElement.style.display='none'"
+              class="w-full max-h-64 object-contain bg-slate-950 cursor-pointer" data-zoom-img="${itemId}" />
           </div>` : ''}
-        <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-          <div class="flex items-center gap-2">
-            <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-bold">
-              ${diagramSrc ? 'Replace Image' : '+ Upload Diagram'}
-              <input type="file" accept="image/*" data-upload-diagram="${itemId}" class="hidden" />
-            </label>
-            <button type="button" data-path-diagram="${itemId}" class="text-[11px] font-bold text-slate-400 hover:text-amber-300">
-              ${diagramSrc ? 'Edit Path' : 'Set Path/URL'}
-            </button>
-          </div>
-          ${diagramSrc ? `<button type="button" data-rm-diagram="${itemId}" class="text-[11px] font-bold text-red-400 hover:text-red-300">Remove</button>` : ''}
-        </div>
+        ${!isBuiltIn ? `
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-bold">
+                ${meta.diagramSrc ? 'Replace Image' : '+ Upload Diagram'}
+                <input type="file" accept="image/*" data-upload-diagram="${itemId}" class="hidden" />
+              </label>
+              <button type="button" data-path-diagram="${itemId}" class="text-[11px] font-bold text-slate-400 hover:text-amber-300">
+                ${meta.diagramSrc ? 'Edit Path' : 'Set Path/URL'}
+              </button>
+            </div>
+            ${meta.diagramSrc ? `<button type="button" data-rm-diagram="${itemId}" class="text-[11px] font-bold text-red-400 hover:text-red-300">Remove</button>` : ''}
+          </div>` : ''}
       </div>`;
   },
+
 
   bindCueDrawerEvents(container, app) {
     container.querySelectorAll('[data-cue-toggle]').forEach(btn => {
