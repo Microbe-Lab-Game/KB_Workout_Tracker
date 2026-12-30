@@ -45,9 +45,9 @@ KB.UI = {
   getDiagramSrc(itemId, appData) {
     const meta = (appData.exerciseMeta && appData.exerciseMeta[itemId]) || {};
     if (meta.diagramSrc) return meta.diagramSrc;
-    // Built-in exercises automatically look inside diagrams/<id>.png
+    // Built-in exercises automatically look inside diagrams/<id>.jpg
     const isBuiltIn = KB.EXERCISE_POOL.some(e => e.id === itemId);
-    return isBuiltIn ? `diagrams/${itemId}.png` : '';
+    return isBuiltIn ? `diagrams/${itemId}.jpg` : '';
   },
 
   renderCueDrawer(itemId, cueText, app) {
