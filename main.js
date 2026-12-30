@@ -348,7 +348,7 @@ window.addEventListener('error', (event) => {
       KB.UI.showToast('Custom workout saved!');
     };
 
-    // Custom Exercise Form
+    // Custom Exercise Form (saves optional diagram path/URL)
     document.getElementById('toggleNewExerciseBtn').onclick = (e) => {
       const form = document.getElementById('newExerciseForm');
       const hidden = form.classList.toggle('hidden');
@@ -357,9 +357,8 @@ window.addEventListener('error', (event) => {
     document.getElementById('saveNewExerciseBtn').onclick = () => {
       const name = document.getElementById('newExName').value.trim();
       const cue = document.getElementById('newExCue').value.trim();
-      const yt = document.getElementById('newExYoutube').value.trim();
+      const diagramSrc = document.getElementById('newExYoutube').value.trim();
       if (!name) return KB.UI.showToast('Enter an exercise name');
-      if (yt && !KB.UI.isValidYoutubeUrl(yt)) return KB.UI.showToast('Enter a valid YouTube URL');
 
       const newEx = {
         id: 'cx_' + Date.now(),
@@ -374,9 +373,9 @@ window.addEventListener('error', (event) => {
       };
       app.appData.customExercises = app.appData.customExercises || [];
       app.appData.customExercises.unshift(newEx);
-      if (yt) {
+      if (diagramSrc) {
         app.appData.exerciseMeta = app.appData.exerciseMeta || {};
-        app.appData.exerciseMeta[newEx.id] = { youtubeUrl: KB.UI.normalizeUrl(yt) };
+        app.appData.exerciseMeta[newEx.id] = { diagramSrc };
       }
       KB.saveStore(app.appData);
       document.getElementById('newExName').value = '';
@@ -467,10 +466,10 @@ window.addEventListener('error', (event) => {
     KB.UI.renderHistory(app);
     KB.UI.updateStorageSummary(app.appData);
 
-    // Place a root guard behind the opening screenso swiping back never leaves a blank page
+    // Place a root guard behind the opening screen so swiping back never leaves a blank page
     history.replaceState({ root: true }, '');
     history.pushState({ tab: 'workout', subTab: 'library' }, '');
-    
+
     window.addEventListener('popstate', (event) => {
       const st = event.state;
       if (!st || st.root || !st.tab) {
