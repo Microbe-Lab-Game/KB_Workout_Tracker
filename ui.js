@@ -4,6 +4,21 @@ KB.UI = {
   toastTimer: null,
   progressChart: null,
 
+  diagramState: {
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    startX: 0,
+    startY: 0,
+    startTx: 0,
+    startTy: 0,
+    pinchStartDist: 0,
+    pinchStartScale: 1,
+    lastTap: 0,
+    dragging: false,
+    initialized: false,
+  },
+
   formatTime(sec) {
     const s = Math.max(0, Math.floor(sec));
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -50,6 +65,130 @@ KB.UI = {
     return isBuiltIn ? `diagrams/${itemId}.jpg` : '';
   },
 
+  updateDiagramTransform() {
+    const img = document.getElementById('diagramModalImg');
+    const pctBtn = document.getElementById('diagramResetZoomBtn');
+    if (!img) return;
+    const { scale, tx, ty } = this.diagramState;
+    img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    if (pctBtn) pctBtn.textContent = `${Math.round(scale * 100)}%`;
+  },
+
+  resetDiagramZoom() {
+    this.diagramState.scale = 1;
+    this.diagramState.tx = 0;
+    this.diagramState.ty = 0;
+    this.updateDiagramTransform();
+  },
+
+  initDiagramModal() {
+    if (this.diagramState.initialized) return;
+    const modal = document.getElementById('diagramModal');
+    const viewport = document.getElementById('diagramViewport');
+    const img = document.getElementById('diagramModalImg');
+    if (!modal || !viewport || !img) return;
+
+    this.diagramState.initialized = true;
+    const st = this.diagramState;
+
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      img.src = '';
+    };
+
+    document.getElementById('diagramCloseBtn').onclick = closeModal;
+    document.getElementById('diagramResetZoomBtn').onclick = () => this.resetDiagramZoom();
+    document.getElementById('diagramZoomInBtn').onclick = () => {
+      st.scale = Math.min(4, +(st.scale + 0.5).toFixed(2));
+      this.updateDiagramTransform();
+    };
+    document.getElementById('diagramZoomOutBtn').onclick = () => {
+      st.scale = Math.max(1, +(st.scale - 0.5).toFixed(2));
+      if (st.scale === 1) { st.tx = 0; st.ty = 0; }
+      this.updateDiagramTransform();
+    };
+
+    const getDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        st.dragging = false;
+        st.pinchStartDist = getDist(e.touches[0], e.touches[1]);
+        st.pinchStartScale = st.scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - st.lastTap < 280) {
+          if (st.scale > 1) this.resetDiagramZoom();
+          else { st.scale = 2.5; this.updateDiagramTransform(); }
+          st.lastTap = 0;
+          return;
+        }
+        st.lastTap = now;
+        if (st.scale > 1) {
+          st.dragging = true;
+          st.startX = e.touches[0].clientX;
+          st.startY = e.touches[0].clientY;
+          st.startTx = st.tx;
+          st.startTy = st.ty;
+        }
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && st.pinchStartDist > 0) {
+        const nextScale = st.pinchStartScale * (getDist(e.touches[0], e.touches[1]) / st.pinchStartDist);
+        st.scale = Math.min(4, Math.max(1, nextScale));
+        if (st.scale === 1) { st.tx = 0; st.ty = 0; }
+        this.updateDiagramTransform();
+      } else if (e.touches.length === 1 && st.dragging && st.scale > 1) {
+        st.tx = st.startTx + (e.touches[0].clientX - st.startX);
+        st.ty = st.startTy + (e.touches[0].clientY - st.startY);
+        this.updateDiagramTransform();
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) st.pinchStartDist = 0;
+      if (e.touches.length === 0) st.dragging = false;
+    });
+
+    img.addEventListener('dblclick', () => {
+      if (st.scale > 1) this.resetDiagramZoom();
+      else { st.scale = 2.5; this.updateDiagramTransform(); }
+    });
+    viewport.addEventListener('mousedown', (e) => {
+      if (st.scale <= 1) return;
+      st.dragging = true;
+      st.startX = e.clientX;
+      st.startY = e.clientY;
+      st.startTx = st.tx;
+      st.startTy = st.ty;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!st.dragging) return;
+      st.tx = st.startTx + (e.clientX - st.startX);
+      st.ty = st.startTy + (e.clientY - st.startY);
+      this.updateDiagramTransform();
+    });
+    window.addEventListener('mouseup', () => { st.dragging = false; });
+
+    viewport.addEventListener('click', (e) => {
+      if (e.target === viewport && st.scale === 1) closeModal();
+    });
+  },
+
+  openDiagramModal(src, title) {
+    this.initDiagramModal();
+    const modal = document.getElementById('diagramModal');
+    const img = document.getElementById('diagramModalImg');
+    const titleEl = document.getElementById('diagramModalTitle');
+    if (!modal || !img || !src) return;
+    if (titleEl) titleEl.textContent = title || 'Exercise Diagram';
+    img.src = src;
+    this.resetDiagramZoom();
+    modal.classList.remove('hidden');
+  },
+
   renderCueDrawer(itemId, cueText, app) {
     const isBuiltIn = KB.EXERCISE_POOL.some(e => e.id === itemId);
     const meta = (app.appData.exerciseMeta && app.appData.exerciseMeta[itemId]) || {};
@@ -79,7 +218,6 @@ KB.UI = {
       </div>`;
   },
 
-
   bindCueDrawerEvents(container, app) {
     container.querySelectorAll('[data-cue-toggle]').forEach(btn => {
       btn.onclick = () => {
@@ -88,15 +226,15 @@ KB.UI = {
       };
     });
 
-    // Tap image to open in a new view/tab for closer inspection
     container.querySelectorAll('[data-zoom-img]').forEach(img => {
       img.onclick = (e) => {
         e.stopPropagation();
-        window.open(img.src, '_blank', 'noopener');
+        const id = img.dataset.zoomImg;
+        const ex = KB.getExerciseById(id, app.appData);
+        this.openDiagramModal(img.src, ex ? ex.name : 'Exercise Diagram');
       };
     });
 
-    // Set relative path (e.g. diagrams/goblet-squat.png) or external URL
     container.querySelectorAll('[data-path-diagram]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
@@ -117,7 +255,6 @@ KB.UI = {
       };
     });
 
-    // Upload image file directly from phone into localStorage
     container.querySelectorAll('[data-upload-diagram]').forEach(inp => {
       inp.onchange = (e) => {
         e.stopPropagation();
@@ -613,6 +750,7 @@ KB.UI = {
     const filtered = app.activePoolFilter === 'All' ? all : all.filter(e => e.muscleGroup === app.activePoolFilter);
     filtered.forEach(e => {
       const pInfo = KB.POSTURE_META[e.posture] || KB.POSTURE_META.standing;
+      const diagramSrc = this.getDiagramSrc(e.id, app.appData);
       const row = document.createElement('div');
       row.className = 'flex items-center justify-between gap-2 bg-slate-950/80 rounded-xl p-2.5 border border-slate-800';
       row.innerHTML = `
@@ -624,9 +762,16 @@ KB.UI = {
           </div>
           <p class="text-[10px] text-slate-400 mt-0.5">${e.muscleGroup} • ${e.defaultMinReps}–${e.defaultMaxReps}${e.unilateral ? '/side' : ''}</p>
         </div>
-        <button type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30">+ Add</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${diagramSrc ? `<button type="button" data-preview-ex="${e.id}" aria-label="Preview diagram" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">View</button>` : ''}
+          <button type="button" data-add-ex="${e.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30">+ Add</button>
+        </div>
       `;
-      row.querySelector('button').onclick = () => {
+      const previewBtn = row.querySelector('[data-preview-ex]');
+      if (previewBtn) {
+        previewBtn.onclick = () => this.openDiagramModal(diagramSrc, e.name);
+      }
+      row.querySelector('[data-add-ex]').onclick = () => {
         app.builderSelected.push({ id: e.id, min: e.defaultMinReps || 8, max: e.defaultMaxReps || 12 });
         this.renderBuilderSelected(app);
         this.showToast(`Added ${e.name}`);
@@ -714,7 +859,6 @@ KB.UI = {
         ${s.note ? `<p class="text-xs text-slate-300 bg-slate-950/80 rounded-xl px-3 py-2 border border-slate-800">${s.note}</p>` : ''}
       `;
 
-      // Edit completed session (rounds, weight, % target, notes)
       card.querySelector('[data-edit-sess]').onclick = () => {
         const newRounds = window.prompt('Edit completed rounds:', String(s.roundsCompleted || 0));
         if (newRounds === null) return;
