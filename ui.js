@@ -240,7 +240,7 @@ KB.UI = {
         e.stopPropagation();
         const id = btn.dataset.pathDiagram;
         const cur = this.getDiagramSrc(id, app.appData);
-        const input = window.prompt('Enter diagram path or URL (e.g. diagrams/goblet-squat.png):', cur.startsWith('data:') ? '' : cur);
+        const input = window.prompt('Enter diagram path or URL (e.g. diagrams/goblet-squat.jpg):', cur.startsWith('data:') ? '' : cur);
         if (input === null) return;
         const trimmed = input.trim();
         app.appData.exerciseMeta = app.appData.exerciseMeta || {};
